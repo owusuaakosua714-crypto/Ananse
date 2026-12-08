@@ -627,6 +627,11 @@
     gap: 12px;
 }
 
+.admin-story-sequence {
+    display: grid;
+    gap: 14px;
+}
+
 .admin-story-section,
 .admin-story-entry,
 .admin-story-subeditor {

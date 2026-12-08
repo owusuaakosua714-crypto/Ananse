@@ -51,8 +51,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const trailStopRows = document.getElementById('trailStopRows');
     const trailStopTemplate = document.getElementById('trailStopTemplate');
     const managedStoryEditor = document.getElementById('managedStoryEditor');
+    const storyContentSequence = document.getElementById('storyContentSequence');
     const storySectionRows = document.getElementById('storySectionRows');
+    const storyTimelineGroup = document.getElementById('storyTimelineGroup');
+    const storyTimelineHeadingRows = document.getElementById('storyTimelineHeadingRows');
     const storyTimelineRows = document.getElementById('storyTimelineRows');
+    const storyPlaceGroup = document.getElementById('storyPlaceGroup');
+    const storyPlaceHeadingRows = document.getElementById('storyPlaceHeadingRows');
     const storyPlaceRows = document.getElementById('storyPlaceRows');
     const storySectionTemplate = document.getElementById('storySectionTemplate');
     const storyEntryTemplate = document.getElementById('storyEntryTemplate');
@@ -623,9 +628,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderManagedStoryEditor(content, site) {
+        storyContentSequence.replaceChildren();
         storySectionRows.replaceChildren();
+        storyTimelineHeadingRows.replaceChildren();
         storyTimelineRows.replaceChildren();
+        storyPlaceHeadingRows.replaceChildren();
         storyPlaceRows.replaceChildren();
+        const sectionRows = new Map();
         (content?.sections || []).forEach(section => {
             const row = storySectionTemplate.content.firstElementChild.cloneNode(true);
             row.dataset.sectionId = section.id;
@@ -638,17 +647,37 @@ document.addEventListener('DOMContentLoaded', () => {
             const canvas = row.querySelector('.story-section-canvas');
             renderEditorBlocks(canvas, blocks);
             setupInlineEditor(row, canvas);
-            storySectionRows.appendChild(row);
+            sectionRows.set(section.id, row);
+            if (section.id === 'timeline') storyTimelineHeadingRows.appendChild(row);
+            else if (section.id === 'inside') storyPlaceHeadingRows.appendChild(row);
+            else storySectionRows.appendChild(row);
         });
         const timelineEntries = distributeLegacyImages(content?.timeline || [], (content?.images || []).filter(image => image.sectionId === 'timeline'));
         const placeEntries = distributeLegacyImages(content?.places || [], (content?.images || []).filter(image => image.sectionId === 'inside'));
         timelineEntries.forEach(entry => addStoryEntry(storyTimelineRows, entry, 'timeline'));
         placeEntries.forEach(entry => addStoryEntry(storyPlaceRows, entry, 'place'));
+
+        let timelineAdded = false;
+        let placesAdded = false;
+        (content?.sections || []).forEach(section => {
+            if (section.id === 'timeline') {
+                storyContentSequence.appendChild(storyTimelineGroup);
+                timelineAdded = true;
+            } else if (section.id === 'inside') {
+                storyContentSequence.appendChild(storyPlaceGroup);
+                placesAdded = true;
+            } else {
+                const row = sectionRows.get(section.id);
+                if (row) storyContentSequence.appendChild(row);
+            }
+        });
+        if (!timelineAdded) storyContentSequence.appendChild(storyTimelineGroup);
+        if (!placesAdded) storyContentSequence.appendChild(storyPlaceGroup);
     }
 
     async function collectManagedStoryContent() {
         return {
-            sections: Array.from(storySectionRows.querySelectorAll('.admin-story-section')).map(row => {
+            sections: Array.from(storyContentSequence.querySelectorAll('.admin-story-section')).map(row => {
                 const blocks = collectEditorBlocks(row.querySelector('.story-section-canvas'));
                 return { id: row.dataset.sectionId, title: row.querySelector('.story-section-title').value.trim(),
                     body: blocks.filter(block => block.type === 'text').map(block => block.text).join('\n\n'), blocks };

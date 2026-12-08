@@ -164,11 +164,13 @@
                 <label class="admin-form-wide">Additional knowledge for Naa <small>One fact or note per line. Naa reads this together with the site history and facts.</small><textarea id="siteNaaNotes" name="naaNotes" rows="4" placeholder="Visitor etiquette: Ask before taking photographs."></textarea></label>
             </div>
             <section class="admin-story-editor" id="managedStoryEditor" hidden aria-labelledby="managedStoryTitle">
-                <div class="admin-image-editor__heading"><div><h3 id="managedStoryTitle">Story page content</h3><p>Edit the story in reading order. Insert media where it belongs, then choose its text layout. Image grids also have arrangement and column controls.</p></div></div>
+                <div class="admin-image-editor__heading"><div><h3 id="managedStoryTitle">Story page content</h3><p>Sections appear in the same top-to-bottom order as the public story. Insert media where it belongs, then choose its text layout. Image grids also have arrangement and column controls.</p></div></div>
                 <p id="storyEditorStatus" class="admin-form-status" role="status" aria-live="polite"></p>
-                <div id="storySectionRows" class="admin-story-sections"></div>
-                <div class="admin-story-subeditor"><div class="admin-image-editor__heading"><h3>Timeline moments</h3><button class="admin-secondary-action" id="addTimelineEntry" type="button"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add moment</button></div><div id="storyTimelineRows" class="admin-story-entries"></div></div>
-                <div class="admin-story-subeditor"><div class="admin-image-editor__heading"><h3>Places and details</h3><button class="admin-secondary-action" id="addPlaceEntry" type="button"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add place</button></div><div id="storyPlaceRows" class="admin-story-entries"></div></div>
+                <div id="storyContentSequence" class="admin-story-sequence">
+                    <div id="storySectionRows" class="admin-story-sections" hidden></div>
+                    <div class="admin-story-subeditor" id="storyTimelineGroup"><div id="storyTimelineHeadingRows" class="admin-story-sections"></div><div class="admin-image-editor__heading"><h3>Timeline moments</h3><button class="admin-secondary-action" id="addTimelineEntry" type="button"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add moment</button></div><div id="storyTimelineRows" class="admin-story-entries"></div></div>
+                    <div class="admin-story-subeditor" id="storyPlaceGroup"><div id="storyPlaceHeadingRows" class="admin-story-sections"></div><div class="admin-image-editor__heading"><h3>Places and details</h3><button class="admin-secondary-action" id="addPlaceEntry" type="button"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add place</button></div><div id="storyPlaceRows" class="admin-story-entries"></div></div>
+                </div>
                 <p class="admin-form-hint">Pictures and videos appear in the story where you insert them. You can edit a picture caption or remove media from its preview. Video files must be under 1.2 MB.</p>
             </section>
             <section class="admin-trail-editor" id="trailEditor" hidden aria-labelledby="trailEditorTitle">
