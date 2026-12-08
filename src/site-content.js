@@ -261,7 +261,10 @@
 
     async function loadSites() {
         const controller = new AbortController();
-        const timeout = setTimeout(function () { controller.abort(); }, 6000);
+        // The catalog can include optimized image data, so allow enough time for
+        // the full shared list to arrive on slower connections before falling
+        // back to this browser's local catalog.
+        const timeout = setTimeout(function () { controller.abort(); }, 30000);
         try {
             const response = await fetch(API_BASE + "/api/sites", { signal: controller.signal });
             if (!response.ok) throw new Error("Could not load heritage sites.");
