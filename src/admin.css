@@ -717,6 +717,17 @@
     background: #e8e6e1;
 }
 
+.admin-inline-media--grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+}
+
+.admin-inline-media--grid img {
+    height: 150px;
+    border-radius: 4px;
+}
+
 .admin-inline-media figcaption {
     min-height: 1.5em;
     padding: 7px 32px 0;

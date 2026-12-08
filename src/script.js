@@ -81,6 +81,26 @@
     function appendStoryBlocks(container, blocks) {
         container.replaceChildren();
         (blocks || []).forEach(function (block) {
+            if (block.type === "image-grid") {
+                const grid = document.createElement("div");
+                grid.className = "s-story-image-grid";
+                (block.images || []).forEach(function (item) {
+                    const figure = document.createElement("figure");
+                    const image = document.createElement("img");
+                    image.src = item.src;
+                    image.alt = item.alt || item.caption || "Heritage site photograph";
+                    image.loading = "lazy";
+                    figure.appendChild(image);
+                    if (item.caption) {
+                        const caption = document.createElement("figcaption");
+                        caption.textContent = item.caption;
+                        figure.appendChild(caption);
+                    }
+                    grid.appendChild(figure);
+                });
+                container.appendChild(grid);
+                return;
+            }
             if (block.type === "image" || block.type === "video") {
                 const figure = document.createElement("figure");
                 figure.className = "s-story-image";

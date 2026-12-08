@@ -99,7 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const storyBlocks = [...(site.storyContent?.sections || []), ...(site.storyContent?.timeline || []), ...(site.storyContent?.places || [])]
             .flatMap(entry => entry.blocks || []);
         const sources = [site.coverImage, ...(site.images || []).map(image => image.src),
-            ...(site.storyContent?.images || []).map(image => image.src), ...storyBlocks.map(block => block.src),
+            ...(site.storyContent?.images || []).map(image => image.src), ...storyBlocks.flatMap(block => [block.src, ...(block.images || []).map(image => image.src)]),
             ...(site.trail?.stops || []).map(stop => stop.image)];
         return sources.filter(source => source && (source.startsWith('data:image/') || source.startsWith('data:video/')))
             .reduce((total, source) => total + Math.ceil(source.length * 0.75), 0);
@@ -121,10 +121,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function createInlineMedia(block) {
         const figure = document.createElement('figure');
-        figure.className = 'admin-inline-media';
+        figure.className = block.type === 'image-grid' ? 'admin-inline-media admin-inline-media--grid' : 'admin-inline-media';
         figure.contentEditable = 'true';
         figure.dataset.inlineMedia = block.type;
-        figure.dataset.src = block.src;
+        if (block.type === 'image-grid') {
+            figure.dataset.images = JSON.stringify(block.images || []);
+            (block.images || []).forEach(item => {
+                const image = document.createElement('img');
+                image.src = item.src;
+                image.alt = item.alt || item.caption || '';
+                image.contentEditable = 'false';
+                figure.appendChild(image);
+            });
+        } else figure.dataset.src = block.src;
         if (block.type === 'video') {
             const video = document.createElement('video');
             video.src = block.src;
@@ -132,17 +141,19 @@ document.addEventListener('DOMContentLoaded', () => {
             video.preload = 'metadata';
             video.contentEditable = 'false';
             figure.appendChild(video);
-        } else {
+        } else if (block.type === 'image') {
             const image = document.createElement('img');
             image.src = block.src;
             image.alt = block.alt || block.caption || '';
             image.contentEditable = 'false';
             figure.appendChild(image);
         }
-        const caption = document.createElement('figcaption');
-        caption.contentEditable = 'true';
-        caption.textContent = block.caption || '';
-        figure.appendChild(caption);
+        if (block.type !== 'image-grid') {
+            const caption = document.createElement('figcaption');
+            caption.contentEditable = 'true';
+            caption.textContent = block.caption || '';
+            figure.appendChild(caption);
+        }
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'admin-inline-media__remove';
@@ -175,6 +186,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 blocks.push({
                     type: node.dataset.inlineMedia,
                     src: node.dataset.src,
+                    images: node.dataset.inlineMedia === 'image-grid' ? JSON.parse(node.dataset.images || '[]') : undefined,
                     alt: node.querySelector('img')?.alt || '',
                     caption: node.querySelector('figcaption')?.textContent.trim() || ''
                 });
@@ -242,6 +254,8 @@ document.addEventListener('DOMContentLoaded', () => {
         row.querySelector('.insert-story-image').addEventListener('mousedown', event => event.preventDefault());
         row.querySelector('.insert-story-video').addEventListener('mousedown', event => event.preventDefault());
         row.querySelector('.insert-story-image').addEventListener('click', () => row.querySelector('.story-image-file').click());
+        row.querySelector('.insert-story-grid').addEventListener('mousedown', event => event.preventDefault());
+        row.querySelector('.insert-story-grid').addEventListener('click', () => row.querySelector('.story-grid-files').click());
         row.querySelector('.insert-story-video').addEventListener('click', () => row.querySelector('.story-video-file').click());
         row.querySelector('.story-image-file').addEventListener('change', async event => {
             const file = event.currentTarget.files?.[0];
@@ -251,6 +265,26 @@ document.addEventListener('DOMContentLoaded', () => {
                 savedRange = null;
             } catch (error) {
                 document.getElementById('storyEditorStatus').textContent = error.message || 'Could not add this image.';
+            }
+            event.currentTarget.value = '';
+        });
+        row.querySelector('.story-grid-files').addEventListener('change', async event => {
+            const files = Array.from(event.currentTarget.files || []).filter(file => file.type.startsWith('image/'));
+            if (files.length < 2) {
+                if (files.length) document.getElementById('storyEditorStatus').textContent = 'Choose at least two pictures for a grid.';
+                event.currentTarget.value = '';
+                return;
+            }
+            try {
+                const images = await Promise.all(files.map(async file => {
+                    const name = file.name.replace(/\.[^.]+$/, '');
+                    return { src: await optimizeImageFile(file), alt: name, caption: name };
+                }));
+                insertAtCaret(canvas, createInlineMedia({ type: 'image-grid', images }), savedRange);
+                savedRange = null;
+                document.getElementById('storyEditorStatus').textContent = '';
+            } catch (error) {
+                document.getElementById('storyEditorStatus').textContent = error.message || 'Could not add these pictures.';
             }
             event.currentTarget.value = '';
         });
