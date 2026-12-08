@@ -1188,6 +1188,10 @@ document.addEventListener("DOMContentLoaded", async function () {
         toggleNoResults(visible, state.category);
     }
 
+    // Update the initial count after API-backed cards have been added so the
+    // Explore page reflects the full catalog as soon as it finishes loading.
+    applyFilters();
+
     if (searchInput) {
         searchInput.addEventListener("input", function () {
             state.query = searchInput.value.trim();
