@@ -80,10 +80,21 @@
 
     function appendStoryBlocks(container, blocks) {
         container.replaceChildren();
-        (blocks || []).forEach(function (block) {
+        const items = blocks || [];
+        let hasFloat = false;
+        function appendParagraph(parent, text) {
+            if (!text) return;
+            const paragraph = document.createElement("p");
+            paragraph.textContent = text;
+            parent.appendChild(paragraph);
+        }
+        function createMedia(block) {
+            const layout = ["wrap-left", "wrap-right", "side-left", "side-right"].includes(block.layout) ? block.layout : "full";
             if (block.type === "image-grid") {
                 const grid = document.createElement("div");
-                grid.className = "s-story-image-grid";
+                const style = ["grid", "masonry", "strip", "stack", "featured"].includes(block.gridStyle) ? block.gridStyle : "grid";
+                const columns = Math.max(2, Math.min(4, Number(block.gridColumns) || 3));
+                grid.className = "s-story-image-grid s-story-image-grid--" + style + " s-story-image-grid--columns-" + columns;
                 (block.images || []).forEach(function (item) {
                     const figure = document.createElement("figure");
                     const image = document.createElement("img");
@@ -98,40 +109,68 @@
                     }
                     grid.appendChild(figure);
                 });
-                container.appendChild(grid);
-                return;
+                grid.dataset.layout = layout;
+                return grid;
             }
-            if (block.type === "image" || block.type === "video") {
-                const figure = document.createElement("figure");
-                figure.className = "s-story-image";
-                if (block.type === "video") {
-                    const video = document.createElement("video");
-                    video.src = block.src;
-                    video.controls = true;
-                    video.preload = "metadata";
-                    video.setAttribute("aria-label", block.caption || "Heritage story video");
-                    figure.appendChild(video);
+            const figure = document.createElement("figure");
+            figure.className = "s-story-image s-story-image--" + layout;
+            if (block.type === "video") {
+                const video = document.createElement("video");
+                video.src = block.src;
+                video.controls = true;
+                video.preload = "metadata";
+                video.setAttribute("aria-label", block.caption || "Heritage story video");
+                figure.appendChild(video);
+            } else {
+                const image = document.createElement("img");
+                image.src = block.src;
+                image.alt = block.alt || block.caption || "Heritage site photograph";
+                image.loading = "lazy";
+                figure.appendChild(image);
+            }
+            if (block.caption) {
+                const caption = document.createElement("figcaption");
+                caption.textContent = block.caption;
+                figure.appendChild(caption);
+            }
+            return figure;
+        }
+
+        for (let index = 0; index < items.length; index++) {
+            const block = items[index];
+            const isMedia = block.type === "image" || block.type === "video" || block.type === "image-grid";
+            if (isMedia) {
+                if (hasFloat) {
+                    const clear = document.createElement("div");
+                    clear.className = "s-story-media-clear";
+                    container.appendChild(clear);
+                    hasFloat = false;
+                }
+                const layout = ["wrap-left", "wrap-right", "side-left", "side-right"].includes(block.layout) ? block.layout : "full";
+                const media = createMedia(block);
+                if (layout === "side-left" || layout === "side-right") {
+                    const side = document.createElement("div");
+                    side.className = "s-story-media-side s-story-media-side--" + layout;
+                    side.appendChild(media);
+                    const text = document.createElement("div");
+                    text.className = "s-story-media-side__text";
+                    while (index + 1 < items.length && items[index + 1].type === "text") {
+                        index++;
+                        appendParagraph(text, items[index].text);
+                    }
+                    side.appendChild(text);
+                    container.appendChild(side);
                 } else {
-                    const image = document.createElement("img");
-                    image.src = block.src;
-                    image.alt = block.alt || block.caption || "Heritage site photograph";
-                    image.loading = "lazy";
-                    figure.appendChild(image);
+                    if (layout === "wrap-left" || layout === "wrap-right") hasFloat = true;
+                    container.appendChild(media);
                 }
-                if (block.caption) {
-                    const caption = document.createElement("figcaption");
-                    caption.textContent = block.caption;
-                    figure.appendChild(caption);
-                }
-                container.appendChild(figure);
-                return;
-            }
-            if (block.text) {
-                const paragraph = document.createElement("p");
-                paragraph.textContent = block.text;
-                container.appendChild(paragraph);
-            }
-        });
+            } else appendParagraph(container, block.text);
+        }
+        if (hasFloat) {
+            const clear = document.createElement("div");
+            clear.className = "s-story-media-clear";
+            container.appendChild(clear);
+        }
     }
 
     function createStoryDetails(title, body, year, blocks) {

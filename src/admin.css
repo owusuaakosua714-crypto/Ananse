@@ -665,6 +665,7 @@
 }
 
 .story-section-canvas {
+    display: flow-root;
     min-height: 190px;
     padding: 14px;
     border: 1px solid rgba(6, 46, 53, 0.2);
@@ -718,15 +719,105 @@
 }
 
 .admin-inline-media--grid {
+    display: block;
+    width: min(100%, 760px);
+}
+
+.admin-inline-media--wrap-left,
+.admin-inline-media--wrap-right,
+.admin-inline-media--side-left,
+.admin-inline-media--side-right {
+    width: 44%;
+    margin-top: 8px;
+    margin-bottom: 14px;
+}
+
+.admin-inline-media--wrap-left,
+.admin-inline-media--side-left {
+    float: left;
+    margin-right: 18px;
+    margin-left: 0;
+}
+
+.admin-inline-media--wrap-right,
+.admin-inline-media--side-right {
+    float: right;
+    margin-right: 0;
+    margin-left: 18px;
+}
+
+.admin-inline-media__grid-items {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    grid-template-columns: repeat(var(--admin-grid-columns, 3), minmax(0, 1fr));
     gap: 8px;
+}
+
+.admin-inline-media--grid-masonry .admin-inline-media__grid-items {
+    display: block;
+    columns: var(--admin-grid-columns, 3);
+}
+
+.admin-inline-media--grid-masonry img {
+    break-inside: avoid;
+    margin-bottom: 8px;
+}
+
+.admin-inline-media--grid-strip .admin-inline-media__grid-items {
+    display: flex;
+    overflow-x: auto;
+}
+
+.admin-inline-media--grid-strip img {
+    flex: 0 0 180px;
+}
+
+.admin-inline-media--grid-stack .admin-inline-media__grid-items {
+    grid-template-columns: 1fr;
+}
+
+.admin-inline-media--grid-featured .admin-inline-media__grid-items {
+    grid-auto-rows: 100px;
+}
+
+.admin-inline-media--grid-featured img:first-child {
+    grid-column: span 2;
+    grid-row: span 2;
 }
 
 .admin-inline-media--grid img {
     height: 150px;
     border-radius: 4px;
 }
+
+.admin-inline-media__settings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 8px;
+    text-align: left;
+}
+
+.admin-inline-media__settings label {
+    display: grid;
+    gap: 3px;
+    color: var(--text-muted);
+    font-size: .68rem;
+    font-weight: 700;
+}
+
+.admin-inline-media__settings select {
+    max-width: 180px;
+    min-height: 32px;
+    padding: 4px 8px;
+    border: 1px solid rgba(6, 46, 53, .2);
+    border-radius: 4px;
+    background: #fff;
+    color: var(--dark-teal);
+    font: inherit;
+    font-size: .72rem;
+}
+
+.admin-inline-media__settings label[hidden] { display: none; }
 
 .admin-inline-media figcaption {
     min-height: 1.5em;

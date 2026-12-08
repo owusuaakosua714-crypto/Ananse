@@ -3059,12 +3059,102 @@ body.story-page .s-story-image figcaption {
     font-size: 0.9rem;
 }
 
+body.story-page .s-story-image--wrap-left,
+body.story-page .s-story-image--wrap-right {
+    width: min(44%, 360px);
+    margin-top: .35rem;
+    margin-bottom: 1rem;
+}
+
+body.story-page .s-story-image--wrap-left { float: left; margin-right: 1.5rem; }
+body.story-page .s-story-image--wrap-right { float: right; margin-left: 1.5rem; }
+
+body.story-page .s-story-image-grid[data-layout="wrap-left"],
+body.story-page .s-story-image-grid[data-layout="wrap-right"] {
+    width: min(44%, 420px);
+    margin-top: .35rem;
+    margin-bottom: 1rem;
+}
+
+body.story-page .s-story-image-grid[data-layout="wrap-left"] { float: left; margin-right: 1.5rem; }
+body.story-page .s-story-image-grid[data-layout="wrap-right"] { float: right; margin-left: 1.5rem; }
+
+body.story-page .s-story-media-side {
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    align-items: start;
+    gap: clamp(18px, 4vw, 42px);
+    margin: 1.6rem 0;
+}
+
+body.story-page .s-story-media-side--side-right {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+}
+
+body.story-page .s-story-media-side--side-right > :first-child { order: 2; }
+body.story-page .s-story-media-side--side-right > :last-child { order: 1; }
+
+body.story-page .s-story-media-side .s-story-image,
+body.story-page .s-story-media-side .s-story-image-grid {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+}
+
+body.story-page .s-story-media-side .s-story-image img,
+body.story-page .s-story-media-side .s-story-image video {
+    height: clamp(220px, 32vw, 420px);
+}
+
+body.story-page .s-story-media-side__text p { margin: 0 0 1rem; }
+body.story-page .s-story-media-clear { clear: both; }
+
 body.story-page .s-story-image-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    grid-template-columns: repeat(var(--story-grid-columns, 3), minmax(0, 1fr));
     gap: 14px;
     width: min(100%, 1000px);
     margin: 1.6rem auto;
+}
+
+body.story-page .s-story-image-grid--columns-2 { --story-grid-columns: 2; }
+body.story-page .s-story-image-grid--columns-3 { --story-grid-columns: 3; }
+body.story-page .s-story-image-grid--columns-4 { --story-grid-columns: 4; }
+
+body.story-page .s-story-image-grid--masonry {
+    display: block;
+    columns: var(--story-grid-columns, 3);
+    column-gap: 14px;
+}
+
+body.story-page .s-story-image-grid--masonry figure {
+    display: inline-block;
+    width: 100%;
+    margin: 0 0 14px;
+    break-inside: avoid;
+}
+
+body.story-page .s-story-image-grid--strip {
+    display: flex;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    scroll-snap-type: x mandatory;
+}
+
+body.story-page .s-story-image-grid--strip figure {
+    flex: 0 0 min(78vw, 340px);
+    scroll-snap-align: start;
+}
+
+body.story-page .s-story-image-grid--stack { grid-template-columns: 1fr; }
+
+body.story-page .s-story-image-grid--featured {
+    grid-auto-rows: minmax(130px, 1fr);
+}
+
+body.story-page .s-story-image-grid--featured figure:first-child {
+    grid-column: span 2;
+    grid-row: span 2;
 }
 
 body.story-page .s-story-image-grid figure {
@@ -3086,6 +3176,27 @@ body.story-page .s-story-image-grid figcaption {
     padding: 8px 10px;
     color: var(--s-muted);
     font-size: .82rem;
+}
+
+@media (max-width: 640px) {
+    body.story-page .s-story-media-side,
+    body.story-page .s-story-media-side--side-right {
+        grid-template-columns: 1fr;
+    }
+
+    body.story-page .s-story-media-side--side-right > :first-child,
+    body.story-page .s-story-media-side--side-right > :last-child { order: initial; }
+
+    body.story-page .s-story-image--wrap-left,
+    body.story-page .s-story-image--wrap-right,
+    body.story-page .s-story-image-grid[data-layout="wrap-left"],
+    body.story-page .s-story-image-grid[data-layout="wrap-right"] {
+        width: min(100%, 420px);
+        float: none;
+        margin: 1rem auto;
+    }
+
+    body.story-page .s-story-image-grid--columns-4 { --story-grid-columns: 2; }
 }
 
 body.about-page .about-story-section {

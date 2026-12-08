@@ -121,18 +121,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function createInlineMedia(block) {
         const figure = document.createElement('figure');
-        figure.className = block.type === 'image-grid' ? 'admin-inline-media admin-inline-media--grid' : 'admin-inline-media';
+        const layout = ['wrap-left', 'wrap-right', 'side-left', 'side-right'].includes(block.layout) ? block.layout : 'full';
+        const gridStyle = ['grid', 'masonry', 'strip', 'stack', 'featured'].includes(block.gridStyle) ? block.gridStyle : 'grid';
+        const gridColumns = Math.max(2, Math.min(4, Number(block.gridColumns) || 3));
+        figure.className = 'admin-inline-media admin-inline-media--' + layout + (block.type === 'image-grid' ? ' admin-inline-media--grid admin-inline-media--grid-' + gridStyle : '');
         figure.contentEditable = 'true';
         figure.dataset.inlineMedia = block.type;
+        figure.dataset.layout = layout;
         if (block.type === 'image-grid') {
             figure.dataset.images = JSON.stringify(block.images || []);
+            figure.dataset.gridStyle = gridStyle;
+            figure.dataset.gridColumns = String(gridColumns);
+            const items = document.createElement('div');
+            items.className = 'admin-inline-media__grid-items';
+            items.style.setProperty('--admin-grid-columns', gridColumns);
             (block.images || []).forEach(item => {
                 const image = document.createElement('img');
                 image.src = item.src;
                 image.alt = item.alt || item.caption || '';
                 image.contentEditable = 'false';
-                figure.appendChild(image);
+                items.appendChild(image);
             });
+            figure.appendChild(items);
         } else figure.dataset.src = block.src;
         if (block.type === 'video') {
             const video = document.createElement('video');
@@ -154,6 +164,70 @@ document.addEventListener('DOMContentLoaded', () => {
             caption.textContent = block.caption || '';
             figure.appendChild(caption);
         }
+        const settings = document.createElement('div');
+        settings.className = 'admin-inline-media__settings';
+        settings.contentEditable = 'false';
+        const layoutLabel = document.createElement('label');
+        layoutLabel.textContent = 'Text layout';
+        const layoutSelect = document.createElement('select');
+        layoutSelect.setAttribute('aria-label', 'Text layout for this media');
+        [['full', 'Full width'], ['wrap-left', 'Wrap text on right'], ['wrap-right', 'Wrap text on left'], ['side-left', 'Image beside text, left'], ['side-right', 'Image beside text, right']].forEach(([value, label]) => {
+            const option = document.createElement('option');
+            option.value = value;
+            option.textContent = label;
+            layoutSelect.appendChild(option);
+        });
+        layoutSelect.value = layout;
+        layoutSelect.addEventListener('change', () => {
+            figure.dataset.layout = layoutSelect.value;
+            figure.className = 'admin-inline-media admin-inline-media--' + layoutSelect.value + (block.type === 'image-grid' ? ' admin-inline-media--grid admin-inline-media--grid-' + figure.dataset.gridStyle : '');
+        });
+        layoutLabel.appendChild(layoutSelect);
+        settings.appendChild(layoutLabel);
+        if (block.type === 'image-grid') {
+            const styleLabel = document.createElement('label');
+            styleLabel.textContent = 'Grid arrangement';
+            const styleSelect = document.createElement('select');
+            styleSelect.setAttribute('aria-label', 'Image grid arrangement');
+            [['grid', 'Even rows'], ['masonry', 'Masonry'], ['strip', 'Horizontal strip'], ['stack', 'Vertical stack'], ['featured', 'Featured first image']].forEach(([value, label]) => {
+                const option = document.createElement('option');
+                option.value = value;
+                option.textContent = label;
+                styleSelect.appendChild(option);
+            });
+            styleSelect.value = gridStyle;
+            let columnsLabel;
+            const updateColumnsVisibility = () => { if (columnsLabel) columnsLabel.hidden = ['strip', 'stack'].includes(styleSelect.value); };
+            updateColumnsVisibility();
+            styleSelect.addEventListener('change', () => {
+                figure.dataset.gridStyle = styleSelect.value;
+                figure.classList.remove('admin-inline-media--grid-grid', 'admin-inline-media--grid-masonry', 'admin-inline-media--grid-strip', 'admin-inline-media--grid-stack', 'admin-inline-media--grid-featured');
+                figure.classList.add('admin-inline-media--grid-' + styleSelect.value);
+                updateColumnsVisibility();
+            });
+            styleLabel.appendChild(styleSelect);
+            settings.appendChild(styleLabel);
+
+            columnsLabel = document.createElement('label');
+            columnsLabel.textContent = 'Columns';
+            const columnsSelect = document.createElement('select');
+            columnsSelect.setAttribute('aria-label', 'Number of image grid columns');
+            [2, 3, 4].forEach(value => {
+                const option = document.createElement('option');
+                option.value = String(value);
+                option.textContent = String(value);
+                columnsSelect.appendChild(option);
+            });
+            columnsSelect.value = String(gridColumns);
+            columnsSelect.addEventListener('change', () => {
+                figure.dataset.gridColumns = columnsSelect.value;
+                figure.querySelector('.admin-inline-media__grid-items')?.style.setProperty('--admin-grid-columns', columnsSelect.value);
+            });
+            columnsLabel.appendChild(columnsSelect);
+            settings.appendChild(columnsLabel);
+            updateColumnsVisibility();
+        }
+        figure.appendChild(settings);
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'admin-inline-media__remove';
@@ -168,7 +242,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderEditorBlocks(canvas, blocks) {
         canvas.replaceChildren();
         (blocks || []).forEach(block => {
-            if (block.type === 'image' || block.type === 'video') {
+            if (block.type === 'image' || block.type === 'video' || block.type === 'image-grid') {
                 canvas.appendChild(createInlineMedia(block));
             } else {
                 const paragraph = document.createElement('p');
@@ -187,6 +261,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     type: node.dataset.inlineMedia,
                     src: node.dataset.src,
                     images: node.dataset.inlineMedia === 'image-grid' ? JSON.parse(node.dataset.images || '[]') : undefined,
+                    layout: node.dataset.layout || 'full',
+                    gridStyle: node.dataset.gridStyle || 'grid',
+                    gridColumns: Number(node.dataset.gridColumns) || 3,
                     alt: node.querySelector('img')?.alt || '',
                     caption: node.querySelector('figcaption')?.textContent.trim() || ''
                 });
