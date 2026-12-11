@@ -278,7 +278,6 @@
         }
 
         const images = (site.images || []).slice().sort(function (left, right) { return left.after - right.after; });
-        if (!images.length) return;
         const paragraphs = Array.from(prose.children).filter(function (child) { return child.tagName === "P"; });
         images.filter(function (image) { return image.after === 0; }).forEach(function (image) {
             prose.insertBefore(createStoryImage(image), prose.firstChild);
@@ -288,6 +287,130 @@
             if (paragraph && paragraph.nextSibling) prose.insertBefore(createStoryImage(image), paragraph.nextSibling);
             else if (paragraph) prose.appendChild(createStoryImage(image));
             else prose.appendChild(createStoryImage(image));
+        });
+
+        let stopsSection = document.getElementById("story-stops");
+        if (!stopsSection && site.trail) {
+            const main = document.querySelector(".s-main");
+            const chapters = document.querySelector(".s-chapters");
+            if (main) {
+                stopsSection = document.createElement("section");
+                stopsSection.id = "story-stops";
+                const heading = document.createElement("h2");
+                heading.textContent = "Explore in Five Stops";
+                const list = document.createElement("div");
+                list.className = "s-story-stops";
+                stopsSection.append(heading, list);
+                main.appendChild(stopsSection);
+                if (chapters && !chapters.querySelector('a[href="#story-stops"]')) {
+                    const link = document.createElement("a");
+                    link.href = "#story-stops";
+                    link.textContent = "Five Story Stops";
+                    chapters.appendChild(link);
+                }
+            }
+        }
+        const stopsContainer = stopsSection && stopsSection.querySelector(".s-story-stops");
+        if (!stopsContainer || !site.trail) return;
+        const trailKeys = { "cape-coast": "cape-coast-castle", manhyia: "manhyia-palace", osu: "osu-castle", independence: "independence-arch", "kwame-nkrumah": "kwame-nkrumah" };
+        const trailKey = trailKeys[site.id] || site.id;
+        const defaults = {
+            "door-of-no-return": ["From trading lodge to fortress", "Learn how the first trading lodge grew into Cape Coast Castle."],
+            "castle-grounds": ["Key moments in its history", "Follow the events that shaped the castle, from its founding to its recognition as a World Heritage Site."],
+            "memory-and-healing": ["The dungeons", "Learn about the dungeons and the people held there."],
+            "captivity-and-resistance": ["The Door of No Return", "Explore the doorway through which enslaved Africans were forced onto ships across the Atlantic."],
+            "remembrance-today": ["Remembering today", "Connect the castle’s history to remembrance, learning and healing today."],
+            "royal-court": ["From exile to a royal home", "Learn how Prempeh I’s exile and return led to the building of Manhyia Palace."],
+            regalia: ["Key moments in its history", "Follow the Asante Kingdom’s history through the events in the palace timeline."],
+            "living-tradition": ["The Asantehene", "Explore the role of the Asantehene in the royal court and Asante life."],
+            "ashanti-leadership": ["The Golden Stool", "Learn what the Golden Stool represents in Asante history and identity."],
+            "palace-today": ["Visiting today", "Discover how the old palace museum and the living royal court share this place."],
+            "castle-approach": ["From Danish fort to seat of government", "Trace Christiansborg Castle from its beginnings as a Danish fort to its role in government."],
+            "colonial-memory": ["Key moments in its history", "Follow the changes in control and use recorded in the castle’s timeline."],
+            "national-shift": ["The dungeons and Door of No Return", "Explore the castle’s role in the transatlantic slave trade and the surviving spaces."],
+            "coastal-history": ["The rooms of state", "Learn how the castle became a centre of colonial and national government."],
+            "osu-today": ["The Presidential Museum", "Discover how the former seat of government is presented to visitors today."],
+            "independence-arch": ["A square built for a new nation", "Learn why the national ceremonial square was built after Ghana’s independence."],
+            "national-space": ["Key moments in its history", "Follow the square’s construction and its role in national ceremonies."],
+            "future-vision": ["The Independence Arch", "Explore the arch and what it represents in the story of independence."],
+            "road-to-freedom": ["The Black Star Gate", "Learn about the Black Star Gate and its place among the square’s monuments."],
+            "ghana-today": ["Visiting today", "See how the square remains a ceremonial heart of the nation."],
+            "tribute-garden": ["Where independence was declared", "Learn about the Old Polo Grounds and the declaration of Ghana’s independence."],
+            "independence-story": ["Key moments in its history", "Follow Kwame Nkrumah’s life and the history of the memorial park."],
+            "pan-african-legacy": ["The mausoleum", "Explore the mausoleum and its place at the centre of the memorial park."],
+            "nkrumah-leadership": ["The museum", "Discover how the museum presents Nkrumah’s life and work."],
+            "legacy-today": ["Visiting today", "See how the reopened park welcomes visitors to learn and reflect."]
+        };
+        const stopIds = {
+            "cape-coast": ["door-of-no-return", "castle-grounds", "memory-and-healing", "captivity-and-resistance", "remembrance-today"],
+            manhyia: ["royal-court", "regalia", "living-tradition", "ashanti-leadership", "palace-today"],
+            osu: ["castle-approach", "colonial-memory", "national-shift", "coastal-history", "osu-today"],
+            independence: ["independence-arch", "national-space", "future-vision", "road-to-freedom", "ghana-today"],
+            "kwame-nkrumah": ["tribute-garden", "independence-story", "pan-african-legacy", "nkrumah-leadership", "legacy-today"]
+        }[site.id] || [];
+        const managedStops = site.trail.stops || [];
+        const stops = stopIds.map(function (stopId) {
+            return managedStops.find(function (stop) { return stop.id === stopId; }) || { id: stopId };
+        });
+        let resetButton = stopsSection.querySelector(".s-story-stops-reset");
+        if (!resetButton) {
+            resetButton = document.createElement("button");
+            resetButton.type = "button";
+            resetButton.className = "s-story-stops-reset";
+            resetButton.textContent = "Reset trail";
+            resetButton.addEventListener("click", function () {
+                if (!window.confirm("Reset this trail’s visited stops? Previously earned points and badges stay in your passport.")) return;
+                const result = window.ananseProgress && window.ananseProgress.resetTrail(trailKey);
+                if (result && result.ok) window.location.reload();
+            });
+            stopsContainer.parentNode.insertBefore(resetButton, stopsContainer);
+        }
+        stopsContainer.replaceChildren();
+        stops.forEach(function (stop, index) {
+            const card = document.createElement("article");
+            card.className = "s-story-stop";
+            const number = document.createElement("span");
+            number.className = "s-story-stop__number";
+            number.textContent = "Stop " + (index + 1) + " of 5";
+            const heading = document.createElement("h3");
+            const fallback = defaults[stop.id] || [stop.id.replace(/-/g, " ").replace(/\b\w/g, function (letter) { return letter.toUpperCase(); }), "Explore this part of the site’s story."];
+            heading.textContent = fallback[0];
+            const description = document.createElement("p");
+            description.textContent = [fallback[1], stop.content].filter(Boolean).join("\n\n");
+            card.append(number, heading, description);
+            if (stop.image) {
+                const figure = document.createElement("figure");
+                const photo = document.createElement("img");
+                photo.src = stop.image;
+                photo.alt = stop.caption || heading.textContent;
+                photo.loading = "lazy";
+                figure.appendChild(photo);
+                if (stop.caption) {
+                    const caption = document.createElement("figcaption");
+                    caption.textContent = stop.caption;
+                    figure.appendChild(caption);
+                }
+                card.appendChild(figure);
+            }
+            if (window.ananseProgress) {
+                const summary = window.ananseProgress.getSummary().sites.find(function (item) { return item.id === trailKey; });
+                const done = !!(summary && summary.visitedStopIds.includes(stop.id));
+                const button = document.createElement("button");
+                button.type = "button";
+                button.disabled = done;
+                button.setAttribute("aria-pressed", String(done));
+                button.textContent = done ? "Stop visited" : "Mark stop visited";
+                button.addEventListener("click", function () {
+                    const result = window.ananseProgress.recordStop(trailKey, stop.id);
+                    if (result.ok) {
+                        button.disabled = true;
+                        button.setAttribute("aria-pressed", "true");
+                        button.textContent = "Stop visited";
+                    }
+                });
+                card.appendChild(button);
+            }
+            stopsContainer.appendChild(card);
         });
     }
 
@@ -1490,11 +1613,11 @@ document.addEventListener("DOMContentLoaded", async function () {
        (cape-coast, osu...) and the Map page ids both work.
     ----------------------------------------------------- */
     const SITES = [
-        { id: "cape-coast-castle", aliases: ["cape-coast", "cape", "capecoast"], name: "Cape Coast Castle", badgeName: "Cape Coast", badgeTitle: "Castle Explorer", icon: "fa-landmark", stopIds: ["door-of-no-return", "castle-grounds", "memory-and-healing"] },
-        { id: "manhyia-palace", aliases: ["manhyia"], name: "Manhyia Palace", badgeName: "Manhyia", badgeTitle: "Royal Heritage", icon: "fa-crown", stopIds: ["royal-court", "regalia", "living-tradition"] },
-        { id: "osu-castle", aliases: ["osu", "osucastle"], name: "Osu Castle", badgeName: "Osu Castle", badgeTitle: "Coastal Heritage", icon: "fa-building-columns", stopIds: ["castle-approach", "colonial-memory", "national-shift"] },
-        { id: "independence-arch", aliases: ["independence", "independence-square"], name: "Independence Arch", badgeName: "Independence", badgeTitle: "Nation Builder", icon: "fa-flag", stopIds: ["independence-arch", "national-space", "future-vision"] },
-        { id: "kwame-nkrumah", aliases: ["nkrumah", "kwame-nkrumah-memorial-park", "kwamepark"], name: "Kwame Nkrumah Memorial Park", badgeName: "Nkrumah", badgeTitle: "Freedom Fighter", icon: "fa-star", stopIds: ["tribute-garden", "independence-story", "pan-african-legacy"] }
+        { id: "cape-coast-castle", aliases: ["cape-coast", "cape", "capecoast"], name: "Cape Coast Castle", badgeName: "Cape Coast", badgeTitle: "Castle Explorer", icon: "fa-landmark", stopIds: ["door-of-no-return", "castle-grounds", "memory-and-healing", "captivity-and-resistance", "remembrance-today"] },
+        { id: "manhyia-palace", aliases: ["manhyia"], name: "Manhyia Palace", badgeName: "Manhyia", badgeTitle: "Royal Heritage", icon: "fa-crown", stopIds: ["royal-court", "regalia", "living-tradition", "ashanti-leadership", "palace-today"] },
+        { id: "osu-castle", aliases: ["osu", "osucastle"], name: "Osu Castle", badgeName: "Osu Castle", badgeTitle: "Coastal Heritage", icon: "fa-building-columns", stopIds: ["castle-approach", "colonial-memory", "national-shift", "coastal-history", "osu-today"] },
+        { id: "independence-arch", aliases: ["independence", "independence-square"], name: "Independence Arch", badgeName: "Independence", badgeTitle: "Nation Builder", icon: "fa-flag", stopIds: ["independence-arch", "national-space", "future-vision", "road-to-freedom", "ghana-today"] },
+        { id: "kwame-nkrumah", aliases: ["nkrumah", "kwame-nkrumah-memorial-park", "kwamepark"], name: "Kwame Nkrumah Memorial Park", badgeName: "Nkrumah", badgeTitle: "Freedom Fighter", icon: "fa-star", stopIds: ["tribute-garden", "independence-story", "pan-african-legacy", "nkrumah-leadership", "legacy-today"] }
     ];
 
     // Rank is decided by how many trails have been completed

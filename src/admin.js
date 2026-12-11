@@ -65,11 +65,11 @@ document.addEventListener('DOMContentLoaded', () => {
     let storyEditorReady = false;
     const siteStatus = document.getElementById('siteSaveStatus');
     const TRAIL_STOP_IDS = {
-        'cape-coast': ['door-of-no-return', 'castle-grounds', 'memory-and-healing'],
-        manhyia: ['royal-court', 'regalia', 'living-tradition'],
-        osu: ['castle-approach', 'colonial-memory', 'national-shift'],
-        independence: ['independence-arch', 'national-space', 'future-vision'],
-        'kwame-nkrumah': ['tribute-garden', 'independence-story', 'pan-african-legacy']
+        'cape-coast': ['door-of-no-return', 'castle-grounds', 'memory-and-healing', 'captivity-and-resistance', 'remembrance-today'],
+        manhyia: ['royal-court', 'regalia', 'living-tradition', 'ashanti-leadership', 'palace-today'],
+        osu: ['castle-approach', 'colonial-memory', 'national-shift', 'coastal-history', 'osu-today'],
+        independence: ['independence-arch', 'national-space', 'future-vision', 'road-to-freedom', 'ghana-today'],
+        'kwame-nkrumah': ['tribute-garden', 'independence-story', 'pan-african-legacy', 'nkrumah-leadership', 'legacy-today']
     };
     let knownSiteIds = new Set((siteContent?.getAllSites() || []).map(site => site.id));
     let siteViewCounts = new Map();

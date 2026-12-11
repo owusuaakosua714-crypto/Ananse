@@ -615,9 +615,11 @@
                     highlights: [0, 1, 2],
                     badge: { key: 'cape', icon: 'fa-landmark' },
                     stops: [
-                        { id: 'door-of-no-return' },
-                        { id: 'castle-grounds' },
-                        { id: 'memory-and-healing' }
+                        { id: 'door-of-no-return', name: 'From trading lodge to fortress', blurb: 'Learn how the first trading lodge grew into Cape Coast Castle.' },
+                        { id: 'castle-grounds', name: 'Key moments in its history', blurb: 'Follow the events that shaped the castle, from its founding to its recognition as a World Heritage Site.' },
+                        { id: 'memory-and-healing', name: 'The dungeons', blurb: 'Learn about the dungeons and the people held there.' },
+                        { id: 'captivity-and-resistance', name: 'The Door of No Return', blurb: 'Explore the doorway through which enslaved Africans were forced onto ships across the Atlantic.' },
+                        { id: 'remembrance-today', name: 'Remembering today', blurb: 'Connect the castle’s history to remembrance, learning and healing today.' }
                     ]
                 },
                 'manhyia-palace': {
@@ -626,9 +628,11 @@
                     highlights: [0, 1, 2],
                     badge: { key: 'manhyia', icon: 'fa-crown' },
                     stops: [
-                        { id: 'royal-court' },
-                        { id: 'regalia' },
-                        { id: 'living-tradition' }
+                        { id: 'royal-court', name: 'From exile to a royal home', blurb: 'Learn how Prempeh I’s exile and return led to the building of Manhyia Palace.' },
+                        { id: 'regalia', name: 'Key moments in its history', blurb: 'Follow the Asante Kingdom’s history through the events in the palace timeline.' },
+                        { id: 'living-tradition', name: 'The Asantehene', blurb: 'Explore the role of the Asantehene in the royal court and Asante life.' },
+                        { id: 'ashanti-leadership', name: 'The Golden Stool', blurb: 'Learn what the Golden Stool represents in Asante history and identity.' },
+                        { id: 'palace-today', name: 'Visiting today', blurb: 'Discover how the old palace museum and the living royal court share this place.' }
                     ]
                 },
                 'osu-castle': {
@@ -637,9 +641,11 @@
                     highlights: [0, 1, 2],
                     badge: { key: 'osu', icon: 'fa-building-columns' },
                     stops: [
-                        { id: 'castle-approach' },
-                        { id: 'colonial-memory' },
-                        { id: 'national-shift' }
+                        { id: 'castle-approach', name: 'From Danish fort to seat of government', blurb: 'Trace Christiansborg Castle from its beginnings as a Danish fort to its role in government.' },
+                        { id: 'colonial-memory', name: 'Key moments in its history', blurb: 'Follow the changes in control and use recorded in the castle’s timeline.' },
+                        { id: 'national-shift', name: 'The dungeons and Door of No Return', blurb: 'Explore the castle’s role in the transatlantic slave trade and the surviving spaces.' },
+                        { id: 'coastal-history', name: 'The rooms of state', blurb: 'Learn how the castle became a centre of colonial and national government.' },
+                        { id: 'osu-today', name: 'The Presidential Museum', blurb: 'Discover how the former seat of government is presented to visitors today.' }
                     ]
                 },
                 'independence-arch': {
@@ -648,9 +654,11 @@
                     highlights: [0, 1, 2],
                     badge: { key: 'independence', icon: 'fa-flag' },
                     stops: [
-                        { id: 'independence-arch' },
-                        { id: 'national-space' },
-                        { id: 'future-vision' }
+                        { id: 'independence-arch', name: 'A square built for a new nation', blurb: 'Learn why the national ceremonial square was built after Ghana’s independence.' },
+                        { id: 'national-space', name: 'Key moments in its history', blurb: 'Follow the square’s construction and its role in national ceremonies.' },
+                        { id: 'future-vision', name: 'The Independence Arch', blurb: 'Explore the arch and what it represents in the story of independence.' },
+                        { id: 'road-to-freedom', name: 'The Black Star Gate', blurb: 'Learn about the Black Star Gate and its place among the square’s monuments.' },
+                        { id: 'ghana-today', name: 'Visiting today', blurb: 'See how the square remains a ceremonial heart of the nation.' }
                     ]
                 },
                 'kwame-nkrumah': {
@@ -659,9 +667,11 @@
                     highlights: [0, 1, 2],
                     badge: { key: 'nkrumah', icon: 'fa-star' },
                     stops: [
-                        { id: 'tribute-garden' },
-                        { id: 'independence-story' },
-                        { id: 'pan-african-legacy' }
+                        { id: 'tribute-garden', name: 'Where independence was declared', blurb: 'Learn about the Old Polo Grounds and the declaration of Ghana’s independence.' },
+                        { id: 'independence-story', name: 'Key moments in its history', blurb: 'Follow Kwame Nkrumah’s life and the history of the memorial park.' },
+                        { id: 'pan-african-legacy', name: 'The mausoleum', blurb: 'Explore the mausoleum and its place at the centre of the memorial park.' },
+                        { id: 'nkrumah-leadership', name: 'The museum', blurb: 'Discover how the museum presents Nkrumah’s life and work.' },
+                        { id: 'legacy-today', name: 'Visiting today', blurb: 'See how the reopened park welcomes visitors to learn and reflect.' }
                     ]
                 }
             };
@@ -856,14 +866,15 @@
                     const head = document.createElement('div');
                     head.className = 'stop-head';
                     const title = document.createElement('h4');
-                    title.textContent = localizedTrail(trail, 'stops.' + stop.id + '.name');
+                    title.textContent = stop.name || (managedStop && managedStop.name) || localizedTrail(trail, 'stops.' + stop.id + '.name');
                     const description = document.createElement('p');
-                    description.textContent = localizedTrail(trail, 'stops.' + stop.id + '.blurb');
+                    description.textContent = stop.blurb || (managedStop && managedStop.blurb) || localizedTrail(trail, 'stops.' + stop.id + '.blurb');
                     const tag = document.createElement('span');
                     tag.className = 'stop-badge';
                     const tagIcon = document.createElement('i');
                     tagIcon.className = 'fa-solid fa-location-dot';
-                    tag.append(tagIcon, document.createTextNode(' ' + localizedTrail(trail, 'stops.' + stop.id + '.tag')));
+                    const stopTag = localizedTrail(trail, 'stops.' + stop.id + '.tag');
+                    tag.append(tagIcon, document.createTextNode(' ' + (stopTag.indexOf('stops.') !== -1 ? 'Story chapter' : stopTag)));
                     head.append(title, description, tag);
                     top.append(number, head);
                     const actions = document.createElement('div');

@@ -34,6 +34,14 @@
         .s-timeline details, .s-places details { margin: 0 0 12px; padding: 15px 18px; border: 1px solid var(--story-line); border-radius: 8px; background: #fff; }
         .s-timeline summary, .s-places summary { color: var(--story-blue); cursor: pointer; font-weight: 800; }
         .s-timeline details > p, .s-places details > p { margin: 12px 0 0; line-height: 1.8; }
+        .s-story-stops { display: grid; gap: 16px; }
+        .s-story-stop { padding: 22px; border: 1px solid var(--story-line); border-radius: 12px; background: #fff; }
+        .s-story-stop__number { color: var(--story-muted); font-size: .82rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+        .s-story-stop h3 { margin: 8px 0; color: var(--story-blue); }
+        .s-story-stop p { line-height: 1.8; white-space: pre-line; }
+        .s-story-stop img { display: block; width: 100%; max-height: 440px; margin-top: 16px; border-radius: 8px; object-fit: contain; }
+        .s-story-stop button { padding: 10px 16px; border: 0; border-radius: 999px; background: var(--accent-gold); color: var(--dark-teal); font: inherit; font-weight: 800; cursor: pointer; }
+        .s-story-stop button:disabled { opacity: .7; cursor: default; }
         @media (max-width: 600px) { .s-hero { min-height: 460px; } .s-hero-inner { padding-bottom: 42px; } .s-main { width: calc(100% - 36px); } .s-main section { padding-top: 40px; } }
     </style>
 </head>
@@ -79,12 +87,14 @@
         <a href="#story">The Story</a>
         <a href="#timeline">Timeline</a>
         <a href="#inside">The Place</a>
+        <a href="#story-stops">Five Story Stops</a>
         <a href="#remembering">Remembering Today</a>
     </nav>
     <main class="s-main">
         <section id="story"><h2>The Story</h2><div class="s-prose"></div></section>
         <section id="timeline"><h2>Timeline</h2><div class="s-timeline"></div></section>
         <section id="inside"><h2>The Place</h2><div class="s-places"></div></section>
+        <section id="story-stops"><h2>Explore in Five Stops</h2><div class="s-story-stops"></div></section>
         <section id="remembering"><h2>Remembering Today</h2><div class="s-prose"></div></section>
     </main>
     <script src="../src/js/language.js"></script>
