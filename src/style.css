@@ -7,78 +7,6 @@
     box-sizing: border-box;
 }
 
-/* Keep reading stops aligned with the story column on every story page. */
-body.story-page .s-story-stop {
-    box-sizing: border-box;
-    width: min(100%, 68ch);
-    margin: 1rem 0 2rem;
-    padding: clamp(1rem, 2.2vw, 1.4rem);
-    border: 1px solid var(--story-line);
-    border-radius: 12px;
-    background: #fff;
-}
-
-body.story-page .s-story-stop__number {
-    display: block;
-    color: var(--story-muted);
-    font-size: .82rem;
-    font-weight: 800;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-}
-
-body.story-page .s-story-stop h3 {
-    margin: .5rem 0;
-    color: var(--story-blue);
-}
-
-body.story-page .s-story-stop p {
-    margin: 0;
-    line-height: 1.8;
-    white-space: pre-line;
-}
-
-body.story-page .s-story-stop figure {
-    margin: 1rem 0 0;
-}
-
-body.story-page .s-story-stop img {
-    display: block;
-    width: 100%;
-    max-height: 440px;
-    border-radius: 8px;
-    object-fit: contain;
-}
-
-body.story-page .s-story-stop figcaption {
-    padding-top: .5rem;
-    color: var(--story-muted);
-    font-size: .9rem;
-}
-
-body.story-page .s-story-stop button,
-body.story-page .s-story-stops-reset {
-    margin-top: 1rem;
-    padding: .65rem 1rem;
-    border: 0;
-    border-radius: 999px;
-    background: var(--accent-gold);
-    color: var(--dark-teal);
-    font: inherit;
-    font-weight: 800;
-    cursor: pointer;
-}
-
-body.story-page .s-story-stop button:disabled {
-    opacity: .7;
-    cursor: default;
-}
-
-body.story-page .s-story-stop-controls > p {
-    margin: .5rem 0 1rem;
-    color: var(--story-muted);
-}
-
 :root {
     --site-font-family: 'Plus Jakarta Sans', sans-serif;
     font-size: 16px;
@@ -3132,13 +3060,26 @@ body.story-page .s-story-image figcaption {
 }
 
 body.story-page .s-story-stops { display: grid; gap: 16px; }
-body.story-page .s-story-stop { padding: 22px; border: 1px solid var(--story-line); border-radius: 12px; background: #fff; }
-body.story-page .s-story-stop__number { color: var(--s-muted); font-size: .82rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-body.story-page .s-story-stop h3 { margin: 8px 0; color: var(--s-blue); }
-body.story-page .s-story-stop p { line-height: 1.8; white-space: pre-line; }
-body.story-page .s-story-stop img { display: block; width: 100%; max-height: 440px; margin-top: 16px; border-radius: 8px; object-fit: contain; }
-body.story-page .s-story-stop button { padding: 10px 16px; border: 0; border-radius: 999px; background: var(--s-gold); color: var(--s-deep); font: inherit; font-weight: 800; cursor: pointer; }
+body.story-page .s-story-stop {
+    box-sizing: border-box;
+    width: min(100%, 68ch);
+    margin: 1rem 0 2rem;
+    padding: clamp(1rem, 2.2vw, 1.4rem);
+    border: 1px solid var(--story-line);
+    border-radius: 12px;
+    background: #fff;
+}
+body.story-page .s-story-stop__number { display: block; color: var(--s-muted); font-size: .82rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+body.story-page .s-story-stop h3 { margin: .5rem 0; color: var(--s-blue); }
+body.story-page .s-story-stop p { margin: 0; line-height: 1.8; white-space: pre-line; }
+body.story-page .s-story-stop figure { margin: 1rem 0 0; }
+body.story-page .s-story-stop img { display: block; width: 100%; max-height: 440px; border-radius: 8px; object-fit: contain; }
+body.story-page .s-story-stop figcaption { padding-top: .5rem; color: var(--s-muted); font-size: .9rem; }
+body.story-page .s-story-stop button { margin-top: 1rem; padding: 10px 16px; border: 0; border-radius: 999px; background: var(--s-gold); color: var(--s-deep); font: inherit; font-weight: 800; cursor: pointer; }
 body.story-page .s-story-stop button:disabled { opacity: .7; cursor: default; }
+body.story-page .s-timeline > .s-story-stop { width: min(68ch, calc(100% - 1.6rem)); margin-left: 1.6rem; }
+body.story-page .s-places > .s-story-stop { grid-column: 1 / -1; }
+body.story-page .s-story-stop-controls > p { margin: .5rem 0 1rem; color: var(--s-muted); }
 body.story-page .s-story-stops-reset { margin: 0 0 16px; padding: 10px 16px; border: 1px solid var(--story-line); border-radius: 999px; background: #fff; color: var(--s-blue); font: inherit; font-weight: 800; cursor: pointer; }
 
 body.story-page .s-story-image--wrap-left,

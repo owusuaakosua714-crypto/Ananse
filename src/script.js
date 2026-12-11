@@ -435,7 +435,7 @@
                 });
                 if (matches) {
                     const details = matches.closest("details");
-                    if (details) return details.closest(".s-timeline, .s-places") || details;
+                    if (details) return details;
                     return matches.closest("section") || matches;
                 }
             }
