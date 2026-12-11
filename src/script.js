@@ -433,15 +433,25 @@
                     const text = element.textContent.trim().toLowerCase();
                     return keywords.some(function (keyword) { return text.includes(keyword); });
                 });
-                if (matches) return matches.closest("details") || matches;
+                if (matches) {
+                    const details = matches.closest("details");
+                    if (details) return details.closest(".s-timeline, .s-places") || details;
+                    return matches.closest("section") || matches;
+                }
             }
             if (index === 4) return main.querySelector("#visit, #remember, #remembering") || mainSections[mainSections.length - 1];
             return document.getElementById("inside") || document.getElementById("traditions") || document.getElementById("monuments") || mainSections[2];
         }
         const cards = Array.from(stopsContainer.children);
+        const stopAfterTarget = new Map();
         cards.forEach(function (card, index) {
             const target = insertionPointFor(index);
-            if (target && target.parentNode) target.parentNode.insertBefore(card, target.nextSibling);
+            if (target && target.parentNode) {
+                const previousStop = stopAfterTarget.get(target);
+                if (previousStop && previousStop.parentNode === target.parentNode) previousStop.parentNode.insertBefore(card, previousStop.nextSibling);
+                else target.parentNode.insertBefore(card, target.nextSibling);
+                stopAfterTarget.set(target, card);
+            }
             else main.appendChild(card);
         });
     }
