@@ -349,6 +349,13 @@
             independence: ["independence-arch", "national-space", "future-vision", "road-to-freedom", "ghana-today"],
             "kwame-nkrumah": ["tribute-garden", "independence-story", "pan-african-legacy", "nkrumah-leadership", "legacy-today"]
         }[site.id] || [];
+        function findStoryDetail(selector, keywords) {
+            return Array.from(main.querySelectorAll(selector + " details")).find(function (details) {
+                const summary = details.querySelector("summary");
+                const text = summary ? summary.textContent.trim().toLowerCase() : "";
+                return keywords.some(function (keyword) { return text.includes(keyword); });
+            }) || null;
+        }
         const managedStops = site.trail.stops || [];
         const stops = stopIds.map(function (stopId) {
             return managedStops.find(function (stop) { return stop.id === stopId; }) || { id: stopId };
@@ -425,6 +432,13 @@
         }[site.id] || [[], [], [], [], []];
         const mainSections = main ? Array.from(main.querySelectorAll(":scope > section")) : [];
         function insertionPointFor(index) {
+            if (site.id === "cape-coast") {
+                if (index === 0) return main.querySelector("#story .s-prose p") || document.getElementById("story");
+                if (index === 1) return findStoryDetail("#timeline .s-timeline", ["slave trade", "1700s"]) || document.getElementById("timeline");
+                if (index === 2) return findStoryDetail("#inside .s-places", ["dungeon"]) || document.getElementById("inside");
+                if (index === 3) return findStoryDetail("#inside .s-places", ["door of no return"]) || document.getElementById("inside");
+                if (index === 4) return document.getElementById("remember") || mainSections[mainSections.length - 1];
+            }
             if (index === 0) return document.getElementById("story");
             if (index === 1) return document.getElementById("timeline");
             const keywords = placementKeywords[index];
