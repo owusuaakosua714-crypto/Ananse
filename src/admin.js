@@ -747,8 +747,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('siteName').focus();
         let editorSite = site;
         try {
-            if (site?.apiId && !site.detailsLoaded && typeof siteContent.loadSite === 'function') {
-                editorSite = await siteContent.loadSite(site.id) || site;
+            if (site?.apiId && typeof siteContent.loadSite === 'function') {
+                editorSite = await siteContent.loadSite(site.id, true) || site;
                 if (requestId !== storyEditorRequest) return;
                 document.getElementById('siteNaaNotes').value = editorSite.naaNotes || '';
             }

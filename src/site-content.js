@@ -433,15 +433,31 @@
     async function fetchSiteDetails(summary) {
         const response = await fetch(API_BASE + "/api/sites/" + encodeURIComponent(summary.slug));
         if (!response.ok) throw new Error("Could not load this heritage site's story.");
-        const detail = siteFromApi(await response.json());
+        let detail = siteFromApi(await response.json());
         detail.detailsLoaded = true;
+        const cached = getSiteForAdmin(summary.id);
+        const cachedHasStory = cached && (cached.story.trim() || (cached.storyContent && (
+            (cached.storyContent.sections || []).some(function (section) { return Boolean(section.body) || (section.blocks || []).length > 0; }) ||
+            (cached.storyContent.timeline || []).length > 0 || (cached.storyContent.places || []).length > 0 || (cached.storyContent.images || []).length > 0
+        )));
+        const remoteHasStory = detail.story.trim() || (detail.storyContent && (
+            (detail.storyContent.sections || []).some(function (section) { return Boolean(section.body) || (section.blocks || []).length > 0; }) ||
+            (detail.storyContent.timeline || []).length > 0 || (detail.storyContent.places || []).length > 0 || (detail.storyContent.images || []).length > 0
+        ));
+        if (cachedHasStory && !remoteHasStory) {
+            detail.story = cached.story;
+            detail.storyContent = cached.storyContent;
+            detail.trail = cached.trail || detail.trail;
+            if (cached.facts && cached.facts[STORY_FACT_KEY]) detail.facts[STORY_FACT_KEY] = cached.facts[STORY_FACT_KEY];
+            if (cached.facts && cached.facts[TRAIL_FACT_KEY]) detail.facts[TRAIL_FACT_KEY] = cached.facts[TRAIL_FACT_KEY];
+        }
         return mergeLoadedSite(detail, true);
     }
 
-    async function loadSite(id) {
+    async function loadSite(id, forceRefresh) {
         const summary = getSite(id) || getSiteForAdmin(id);
         if (!summary) return null;
-        if (summary.detailsLoaded || !summary.apiId) return summary;
+        if ((summary.detailsLoaded && !forceRefresh) || !summary.apiId) return summary;
         if (detailLoads.has(summary.slug)) return detailLoads.get(summary.slug);
         const loading = (async function () {
             const cached = await readSiteDetailCache(summary.slug);

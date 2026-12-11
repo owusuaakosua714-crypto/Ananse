@@ -513,8 +513,10 @@
             // Render the page's built-in story immediately. Hydrate it from the
             // local detail cache or API in the background so navigation never
             // waits on a second network round trip before showing the story.
-            if (site.apiId && !site.detailsLoaded && typeof window.ananseSiteContent.loadSite === "function") {
-                window.ananseSiteContent.loadSite(site.id).catch(function () {
+            if (site.apiId && typeof window.ananseSiteContent.loadSite === "function") {
+                window.ananseSiteContent.loadSite(site.id, true).then(function (loadedSite) {
+                    renderManagedSiteStory(loadedSite);
+                }).catch(function () {
                     // The built-in story remains available if managed content is offline.
                 });
             }
