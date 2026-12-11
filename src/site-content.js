@@ -6,6 +6,10 @@
     const TRAIL_FACT_KEY = "ananseTrailV1";
     const STORY_FACT_KEY = "ananseStoryV1";
     const NAA_NOTES_KEY = "Naa reference notes";
+    const CACHE_DB = "ananse-site-catalog-cache";
+    const CACHE_STORE = "catalog";
+    const DETAIL_STORE = "site-details";
+    const CACHE_FRESH_MS = 60 * 1000;
     const API_BASE = window.ananseAuth && window.ananseAuth.API_BASE_URL || "https://ananse-backend.vercel.app";
     const ID_BY_SLUG = {
         "cape-coast-castle": "cape-coast",
@@ -109,6 +113,7 @@
             id: String(site.id || ""),
             slug: String(site.slug || site.id || ""),
             apiId: Number(site.apiId) || null,
+            detailsLoaded: Boolean(site.detailsLoaded),
             name: String(site.name || ""),
             location: String(site.location || ""),
             region: String(site.region || ""),
@@ -193,6 +198,7 @@
             id: id,
             slug: record.slug,
             apiId: record.id,
+            detailsLoaded: Object.prototype.hasOwnProperty.call(record, "facts") || Object.prototype.hasOwnProperty.call(record, "history"),
             name: record.name,
             location: content.location || (defaultSite && defaultSite.location) || record.region,
             region: regionCode(record.region),
@@ -257,32 +263,194 @@
     }
 
     let remoteSites = null;
-    const ready = loadSites();
+    let remoteLoaded = false;
+    let remoteLoadFailed = false;
+    let remoteReady = Promise.resolve();
 
-    async function loadSites() {
+    function openCatalogCache() {
+        if (!window.indexedDB) return Promise.resolve(null);
+        return new Promise(function (resolve) {
+            const request = window.indexedDB.open(CACHE_DB, 2);
+            request.onupgradeneeded = function () {
+                if (!request.result.objectStoreNames.contains(CACHE_STORE)) request.result.createObjectStore(CACHE_STORE);
+                if (!request.result.objectStoreNames.contains(DETAIL_STORE)) request.result.createObjectStore(DETAIL_STORE);
+            };
+            request.onsuccess = function () { resolve(request.result); };
+            request.onerror = function () { resolve(null); };
+            request.onblocked = function () { resolve(null); };
+        });
+    }
+
+    async function readCatalogCache() {
+        const db = await openCatalogCache();
+        if (!db) return null;
+        return new Promise(function (resolve) {
+            try {
+                const request = db.transaction(CACHE_STORE, "readonly").objectStore(CACHE_STORE).get("sites");
+                request.onsuccess = function () {
+                    db.close();
+                    const cached = request.result;
+                    const sites = Array.isArray(cached) ? cached : cached && cached.sites;
+                    resolve(Array.isArray(sites) ? { sites: sites.map(function (site) { return siteSummary(site); }), savedAt: Number(cached.savedAt) || 0 } : null);
+                };
+                request.onerror = function () { db.close(); resolve(null); };
+            } catch (error) { db.close(); resolve(null); }
+        });
+    }
+
+    async function writeCatalogCache(sites) {
+        const db = await openCatalogCache();
+        if (!db) return;
+        await new Promise(function (resolve) {
+            try {
+                const transaction = db.transaction(CACHE_STORE, "readwrite");
+                transaction.objectStore(CACHE_STORE).put({ sites: sites.map(siteSummary), savedAt: Date.now() }, "sites");
+                transaction.oncomplete = resolve;
+                transaction.onerror = resolve;
+                transaction.onabort = resolve;
+            } catch (error) { resolve(); }
+        });
+        db.close();
+    }
+
+    async function readSiteDetailCache(slug) {
+        const db = await openCatalogCache();
+        if (!db) return null;
+        return new Promise(function (resolve) {
+            try {
+                const request = db.transaction(DETAIL_STORE, "readonly").objectStore(DETAIL_STORE).get(slug);
+                request.onsuccess = function () {
+                    db.close();
+                    const cached = request.result;
+                    resolve(cached && cached.site ? { site: cleanSite(cached.site), savedAt: Number(cached.savedAt) || 0 } : null);
+                };
+                request.onerror = function () { db.close(); resolve(null); };
+            } catch (error) { db.close(); resolve(null); }
+        });
+    }
+
+    async function writeSiteDetailCache(site) {
+        const db = await openCatalogCache();
+        if (!db) return;
+        await new Promise(function (resolve) {
+            try {
+                const transaction = db.transaction(DETAIL_STORE, "readwrite");
+                transaction.objectStore(DETAIL_STORE).put({ site: cleanSite(site), savedAt: Date.now() }, site.slug);
+                transaction.oncomplete = resolve;
+                transaction.onerror = resolve;
+                transaction.onabort = resolve;
+            } catch (error) { resolve(); }
+        });
+        db.close();
+    }
+
+    function siteSummary(site) {
+        return cleanSite(Object.assign({}, site, {
+            facts: {}, naaNotes: "", trail: null, storyContent: null, story: "", images: [], detailsLoaded: false
+        }));
+    }
+
+    function notifyCatalogUpdated() {
+        window.dispatchEvent(new CustomEvent("ananse:sitesupdated"));
+    }
+
+    function mergeLocalOnlySites(sites) {
+        const merged = sites.slice();
+        getLocalSites().filter(function (site) { return site.localOnly; }).forEach(function (site) {
+            const index = merged.findIndex(function (item) { return item.id === site.id; });
+            if (index === -1) merged.push(site);
+            else merged[index] = site;
+        });
+        return merged;
+    }
+
+    async function refreshRemoteSites() {
         const controller = new AbortController();
-        // The catalog can include optimized image data, so allow enough time for
-        // the full shared list to arrive on slower connections before falling
-        // back to this browser's local catalog.
-        const timeout = setTimeout(function () { controller.abort(); }, 30000);
+        const timeout = setTimeout(function () { controller.abort(); }, 12000);
         try {
-            const response = await fetch(API_BASE + "/api/sites", { signal: controller.signal });
+            const response = await fetch(API_BASE + "/api/sites?includeContent=false", { signal: controller.signal });
             if (!response.ok) throw new Error("Could not load heritage sites.");
             const records = await response.json();
             if (!Array.isArray(records)) throw new Error("Unexpected site catalog response.");
             const apiSites = records.map(siteFromApi);
+            // The current API includes story data in the catalog response. Keep
+            // that payload in the separate detail cache so opening a story on
+            // the next visit does not trigger a second request for the same data.
+            await Promise.all(apiSites.filter(function (site) { return site.detailsLoaded; }).map(writeSiteDetailCache));
             const apiSlugs = new Set(records.map(function (site) { return site.slug; }));
             const missingDefaults = DEFAULT_SITES.filter(function (site) {
                 return !apiSlugs.has(site.slug);
             }).map(cleanSite);
-            remoteSites = apiSites.concat(missingDefaults);
+            remoteSites = mergeLocalOnlySites(apiSites.concat(missingDefaults));
+            remoteLoaded = true;
+            remoteLoadFailed = false;
+            void writeCatalogCache(remoteSites);
+            notifyCatalogUpdated();
             return getSites();
         } catch (error) {
-            remoteSites = null;
-            return getLocalSites();
+            remoteLoadFailed = true;
+            window.dispatchEvent(new CustomEvent("ananse:sitesloadfailed"));
+            return getSites();
         } finally {
             clearTimeout(timeout);
         }
+    }
+
+    async function loadSites() {
+        const cachedSites = await readCatalogCache();
+        remoteSites = cachedSites && cachedSites.sites.length
+            ? mergeLocalOnlySites(cachedSites.sites)
+            : getLocalSites();
+        const hasLocalOnlySites = remoteSites.some(function (site) { return site.localOnly; });
+        const cacheIsFresh = cachedSites && Date.now() - cachedSites.savedAt < CACHE_FRESH_MS && !hasLocalOnlySites;
+        if (cacheIsFresh) {
+            remoteLoaded = true;
+            remoteReady = Promise.resolve(getSites());
+        } else {
+            remoteReady = refreshRemoteSites();
+        }
+        return getSites();
+    }
+
+    const ready = loadSites();
+    const detailLoads = new Map();
+
+    function mergeLoadedSite(site, shouldNotify) {
+        if (!remoteSites) remoteSites = [];
+        const index = remoteSites.findIndex(function (item) { return item.id === site.id; });
+        if (index === -1) remoteSites.push(site);
+        else remoteSites[index] = site;
+        void writeSiteDetailCache(site);
+        if (shouldNotify !== false) notifyCatalogUpdated();
+        return site;
+    }
+
+    async function fetchSiteDetails(summary) {
+        const response = await fetch(API_BASE + "/api/sites/" + encodeURIComponent(summary.slug));
+        if (!response.ok) throw new Error("Could not load this heritage site's story.");
+        const detail = siteFromApi(await response.json());
+        detail.detailsLoaded = true;
+        return mergeLoadedSite(detail, true);
+    }
+
+    async function loadSite(id) {
+        const summary = getSite(id) || getSiteForAdmin(id);
+        if (!summary) return null;
+        if (summary.detailsLoaded || !summary.apiId) return summary;
+        if (detailLoads.has(summary.slug)) return detailLoads.get(summary.slug);
+        const loading = (async function () {
+            const cached = await readSiteDetailCache(summary.slug);
+            if (cached && cached.site) {
+                const detail = mergeLoadedSite(cached.site, false);
+                if (Date.now() - cached.savedAt < CACHE_FRESH_MS) return detail;
+                void fetchSiteDetails(summary).catch(function () {});
+                return detail;
+            }
+            return fetchSiteDetails(summary);
+        })();
+        detailLoads.set(summary.slug, loading);
+        try { return await loading; }
+        finally { detailLoads.delete(summary.slug); }
     }
 
     function getSites() {
@@ -357,22 +525,39 @@
                 body: JSON.stringify(apiPayload(clean, !isUpdate))
             });
         } catch (error) {
-            if (remoteSites === null) return saveLocalSite(clean);
+            if (!remoteLoaded) {
+                const localSite = saveLocalSite(clean);
+                if (localSite && remoteSites) {
+                    const index = remoteSites.findIndex(function (item) { return item.id === localSite.id; });
+                    if (index === -1) remoteSites.push(localSite);
+                    else remoteSites[index] = localSite;
+                    notifyCatalogUpdated();
+                }
+                return localSite;
+            }
             throw error;
         }
         const saved = siteFromApi(response);
+        remoteLoaded = true;
+        remoteLoadFailed = false;
         if (remoteSites) {
             const index = remoteSites.findIndex(function (item) { return item.id === saved.id; });
             if (index === -1) remoteSites.push(saved);
             else remoteSites[index] = saved;
         }
+            void writeCatalogCache(remoteSites || [siteSummary(saved)]);
+            void writeSiteDetailCache(saved);
+        notifyCatalogUpdated();
         return saved;
     }
 
     async function deleteRemoteSite(site) {
         if (!site || !window.ananseAuth) throw new Error("This site is not connected to the shared catalog.");
-        if (remoteSites === null) {
+        if (!remoteLoaded) {
             if (!removeLocalSite(site.id)) throw new Error("Could not save this change in browser storage.");
+            if (remoteSites) remoteSites = remoteSites.filter(function (item) { return item.id !== site.id; });
+            void writeCatalogCache((remoteSites || []).map(siteSummary));
+            notifyCatalogUpdated();
             return { localOnly: true };
         }
         const isBuiltIn = DEFAULT_SITES.some(function (item) { return item.id === site.id; });
@@ -402,6 +587,8 @@
                 else remoteSites[index] = hiddenSite;
             }
         }
+        void writeCatalogCache((remoteSites || []).map(siteSummary));
+        notifyCatalogUpdated();
         return { localOnly: false };
     }
 
@@ -409,10 +596,14 @@
         getSites: getSites,
         getAllSites: getAllSites,
         getSite: getSite,
+        loadSite: loadSite,
         getSiteForAdmin: getSiteForAdmin,
         loadSites: loadSites,
         ready: ready,
-        isRemote: function () { return remoteSites !== null; },
+        remoteReady: function () { return remoteReady; },
+        isRemote: function () { return remoteLoaded; },
+        isLoading: function () { return !remoteLoaded && !remoteLoadFailed; },
+        loadFailed: function () { return remoteLoadFailed; },
         saveRemoteSite: saveRemoteSite,
         deleteRemoteSite: deleteRemoteSite
     };

@@ -289,29 +289,30 @@
             else prose.appendChild(createStoryImage(image));
         });
 
+        const main = document.querySelector(".s-main");
         let stopsSection = document.getElementById("story-stops");
-        if (!stopsSection && site.trail) {
-            const main = document.querySelector(".s-main");
+        if (!stopsSection && site.trail && main) {
             const chapters = document.querySelector(".s-chapters");
-            if (main) {
-                stopsSection = document.createElement("section");
-                stopsSection.id = "story-stops";
-                const heading = document.createElement("h2");
-                heading.textContent = "Explore in Five Stops";
-                const list = document.createElement("div");
-                list.className = "s-story-stops";
-                stopsSection.append(heading, list);
-                main.appendChild(stopsSection);
-                if (chapters && !chapters.querySelector('a[href="#story-stops"]')) {
-                    const link = document.createElement("a");
-                    link.href = "#story-stops";
-                    link.textContent = "Five Story Stops";
-                    chapters.appendChild(link);
-                }
+            stopsSection = document.createElement("section");
+            stopsSection.id = "story-stops";
+            stopsSection.className = "s-story-stop-controls";
+            const heading = document.createElement("h2");
+            heading.textContent = "Five story stops";
+            const instruction = document.createElement("p");
+            instruction.textContent = "Mark each stop visited as you read the story.";
+            const list = document.createElement("div");
+            list.className = "s-story-stops";
+            stopsSection.append(heading, instruction, list);
+            main.insertBefore(stopsSection, main.firstElementChild);
+            if (chapters && !chapters.querySelector('a[href="#story-stops"]')) {
+                const link = document.createElement("a");
+                link.href = "#story-stops";
+                link.textContent = "Five Story Stops";
+                chapters.appendChild(link);
             }
         }
         const stopsContainer = stopsSection && stopsSection.querySelector(".s-story-stops");
-        if (!stopsContainer || !site.trail) return;
+        if (!stopsContainer || !site.trail || !main) return;
         const trailKeys = { "cape-coast": "cape-coast-castle", manhyia: "manhyia-palace", osu: "osu-castle", independence: "independence-arch", "kwame-nkrumah": "kwame-nkrumah" };
         const trailKey = trailKeys[site.id] || site.id;
         const defaults = {
@@ -365,10 +366,12 @@
             });
             stopsContainer.parentNode.insertBefore(resetButton, stopsContainer);
         }
+        main.querySelectorAll(".s-story-stop[data-managed-story-stop]").forEach(function (card) { card.remove(); });
         stopsContainer.replaceChildren();
         stops.forEach(function (stop, index) {
             const card = document.createElement("article");
             card.className = "s-story-stop";
+            card.dataset.managedStoryStop = stop.id;
             const number = document.createElement("span");
             number.className = "s-story-stop__number";
             number.textContent = "Stop " + (index + 1) + " of 5";
@@ -420,7 +423,6 @@
             independence: [[], [], ["the independence arch"], ["the black star gate"], []],
             "kwame-nkrumah": [[], [], ["the mausoleum"], ["the museum"], []]
         }[site.id] || [[], [], [], [], []];
-        const main = document.querySelector(".s-main");
         const mainSections = main ? Array.from(main.querySelectorAll(":scope > section")) : [];
         function insertionPointFor(index) {
             if (index === 0) return document.getElementById("story");
@@ -439,14 +441,9 @@
         const cards = Array.from(stopsContainer.children);
         cards.forEach(function (card, index) {
             const target = insertionPointFor(index);
-            if (index === 0) card.id = "story-stops";
             if (target && target.parentNode) target.parentNode.insertBefore(card, target.nextSibling);
             else main.appendChild(card);
         });
-        if (main && resetButton) {
-            main.insertBefore(resetButton, main.firstElementChild);
-            stopsSection.remove();
-        }
     }
 
     document.addEventListener("DOMContentLoaded", async function () {
@@ -464,26 +461,51 @@
         recordView(siteId, page);
         if (page === "index.html" && window.ananseSiteContent) {
             await window.ananseSiteContent.ready;
-            const publicSiteIds = new Set(window.ananseSiteContent.getSites().map(function (site) { return site.id; }));
-            document.querySelectorAll(".cards-grid .site-card[data-site-id]").forEach(function (card) {
-                card.style.display = publicSiteIds.has(card.dataset.siteId) ? "" : "none";
-            });
+            function syncHomeSiteCards() {
+                const publicSiteIds = new Set(window.ananseSiteContent.getSites().map(function (site) { return site.id; }));
+                document.querySelectorAll(".cards-grid .site-card[data-site-id]").forEach(function (card) {
+                    card.style.display = publicSiteIds.has(card.dataset.siteId) ? "" : "none";
+                });
+            }
+            syncHomeSiteCards();
+            window.addEventListener("ananse:sitesupdated", syncHomeSiteCards);
         }
         if ((storySiteIds[page] || isGenericStory) && window.ananseSiteContent) {
             await window.ananseSiteContent.ready;
-            const site = window.ananseSiteContent.getSite(siteId);
+            let site = window.ananseSiteContent.getSite(siteId);
             if (!site) {
-                window.location.replace("explore.html");
-                return;
-            }
-            if (isGenericStory) {
-                const cover = document.querySelector(".s-hero-image");
-                if (cover && site.coverImage) {
-                    cover.src = site.coverImage;
-                    cover.alt = site.name;
+                if (isGenericStory && window.ananseSiteContent.isLoading()) {
+                    await window.ananseSiteContent.remoteReady();
+                    site = window.ananseSiteContent.getSite(siteId);
+                }
+                if (!site) {
+                    window.location.replace("explore.html");
+                    return;
                 }
             }
-            applyManagedStory(site);
+            function renderManagedSiteStory(updatedSite) {
+                if (!updatedSite) return;
+                if (isGenericStory) {
+                    const cover = document.querySelector(".s-hero-image");
+                    if (cover && updatedSite.coverImage) {
+                        cover.src = updatedSite.coverImage;
+                        cover.alt = updatedSite.name;
+                    }
+                }
+                applyManagedStory(updatedSite);
+            }
+            renderManagedSiteStory(site);
+            window.addEventListener("ananse:sitesupdated", function () {
+                renderManagedSiteStory(window.ananseSiteContent.getSite(siteId));
+            });
+            // Render the page's built-in story immediately. Hydrate it from the
+            // local detail cache or API in the background so navigation never
+            // waits on a second network round trip before showing the story.
+            if (site.apiId && !site.detailsLoaded && typeof window.ananseSiteContent.loadSite === "function") {
+                window.ananseSiteContent.loadSite(site.id).catch(function () {
+                    // The built-in story remains available if managed content is offline.
+                });
+            }
         }
     });
 })();
@@ -1174,7 +1196,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
     syncManagedSiteCards();
-    const cards = Array.from(cardGrid.querySelectorAll(".heritage-card"));
+    let cards = Array.from(cardGrid.querySelectorAll(".heritage-card"));
     let visibleCount = cards.length;
 
         // ---- Mobile menu (Explore page) ----
@@ -1388,6 +1410,18 @@ document.addEventListener("DOMContentLoaded", async function () {
     // Update the initial count after API-backed cards have been added so the
     // Explore page reflects the full catalog as soon as it finishes loading.
     applyFilters();
+
+    window.addEventListener("ananse:sitesupdated", function () {
+        syncManagedSiteCards();
+        cards = Array.from(cardGrid.querySelectorAll(".heritage-card"));
+        cards.forEach(function (card) {
+            card.setAttribute("tabindex", "0");
+            card.setAttribute("role", "button");
+        });
+        syncFavourites();
+        updateCardLabels();
+        applyFilters();
+    });
 
     if (searchInput) {
         searchInput.addEventListener("input", function () {

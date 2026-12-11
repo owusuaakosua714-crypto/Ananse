@@ -993,16 +993,18 @@
             renderTrail();
             renderAllTrails();
             if (window.ananseSiteContent) {
-                window.ananseSiteContent.ready.then(function () {
+                function syncManagedTrail() {
                     const site = window.ananseSiteContent.getSite(contentSiteIds[selectedTrailKey]);
                     if (!site) {
-                        window.location.replace('explore.html');
+                        if (!window.ananseSiteContent.isLoading()) window.location.replace('explore.html');
                         return;
                     }
                     managedTrail = site && site.trail;
                     renderTrail();
                     renderAllTrails();
-                });
+                }
+                window.ananseSiteContent.ready.then(syncManagedTrail);
+                window.addEventListener('ananse:sitesupdated', syncManagedTrail);
             }
             document.addEventListener('ananse:languagechange', function () {
                 renderTrail();

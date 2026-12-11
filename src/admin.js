@@ -61,9 +61,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const storyPlaceRows = document.getElementById('storyPlaceRows');
     const storySectionTemplate = document.getElementById('storySectionTemplate');
     const storyEntryTemplate = document.getElementById('storyEntryTemplate');
+    const siteDialogSaveStatus = document.getElementById('siteDialogSaveStatus');
     let storyEditorRequest = 0;
     let storyEditorReady = false;
     const siteStatus = document.getElementById('siteSaveStatus');
+    function setSiteSaveStatus(message) {
+        siteStatus.textContent = message;
+        if (siteDialogSaveStatus) siteDialogSaveStatus.textContent = message;
+    }
     const TRAIL_STOP_IDS = {
         'cape-coast': ['door-of-no-return', 'castle-grounds', 'memory-and-healing', 'captivity-and-resistance', 'remembrance-today'],
         manhyia: ['royal-court', 'regalia', 'living-tradition', 'ashanti-leadership', 'palace-today'],
@@ -74,6 +79,21 @@ document.addEventListener('DOMContentLoaded', () => {
     let knownSiteIds = new Set((siteContent?.getAllSites() || []).map(site => site.id));
     let siteViewCounts = new Map();
     const MAX_EMBEDDED_MEDIA_BYTES = 2 * 1024 * 1024;
+
+    function canvasBlob(canvas, type, quality) {
+        return new Promise((resolve, reject) => {
+            canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Could not optimize this image.')), type, quality);
+        });
+    }
+
+    function blobDataUrl(blob) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error('Could not prepare this image for saving.'));
+            reader.readAsDataURL(blob);
+        });
+    }
 
     async function optimizeImageFile(file) {
         if (!file) return '';
@@ -91,11 +111,10 @@ document.addEventListener('DOMContentLoaded', () => {
         context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
         bitmap.close();
 
-        let imageData = '';
         for (const quality of [0.82, 0.7, 0.58, 0.46]) {
-            imageData = canvas.toDataURL('image/webp', quality);
-            if (!imageData.startsWith('data:image/webp')) imageData = canvas.toDataURL('image/jpeg', quality);
-            if (imageData.length * 0.75 <= 480 * 1024) return imageData;
+            let blob = await canvasBlob(canvas, 'image/webp', quality);
+            if (blob.type !== 'image/webp') blob = await canvasBlob(canvas, 'image/jpeg', quality);
+            if (blob.size <= 480 * 1024) return blobDataUrl(blob);
         }
         throw new Error('This image is still too large after optimization. Choose a smaller image file.');
     }
@@ -682,23 +701,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 return { id: row.dataset.sectionId, title: row.querySelector('.story-section-title').value.trim(),
                     body: blocks.filter(block => block.type === 'text').map(block => block.text).join('\n\n'), blocks };
             }),
-            timeline: Array.from(storyTimelineRows.querySelectorAll('.admin-story-entry')).map(row => ({
-                year: row.querySelector('.story-entry-year-input').value.trim(),
-                title: row.querySelector('.story-entry-title-input').value.trim(),
-                body: collectEditorBlocks(row.querySelector('.story-entry-canvas')).filter(block => block.type === 'text').map(block => block.text).join('\n\n'),
-                blocks: collectEditorBlocks(row.querySelector('.story-entry-canvas'))
-            })),
-            places: Array.from(storyPlaceRows.querySelectorAll('.admin-story-entry')).map(row => ({
-                title: row.querySelector('.story-entry-title-input').value.trim(),
-                body: collectEditorBlocks(row.querySelector('.story-entry-canvas')).filter(block => block.type === 'text').map(block => block.text).join('\n\n'),
-                blocks: collectEditorBlocks(row.querySelector('.story-entry-canvas'))
-            })),
+            timeline: Array.from(storyTimelineRows.querySelectorAll('.admin-story-entry')).map(row => {
+                const blocks = collectEditorBlocks(row.querySelector('.story-entry-canvas'));
+                return { year: row.querySelector('.story-entry-year-input').value.trim(),
+                    title: row.querySelector('.story-entry-title-input').value.trim(),
+                    body: blocks.filter(block => block.type === 'text').map(block => block.text).join('\n\n'), blocks };
+            }),
+            places: Array.from(storyPlaceRows.querySelectorAll('.admin-story-entry')).map(row => {
+                const blocks = collectEditorBlocks(row.querySelector('.story-entry-canvas'));
+                return { title: row.querySelector('.story-entry-title-input').value.trim(),
+                    body: blocks.filter(block => block.type === 'text').map(block => block.text).join('\n\n'), blocks };
+            }),
             images: []
         };
     }
 
     async function openSiteEditor(site) {
         const requestId = ++storyEditorRequest;
+        setSiteSaveStatus('');
         siteForm.reset();
         document.getElementById('siteId').value = site?.id || '';
         document.getElementById('siteName').value = site?.name || '';
@@ -720,11 +740,21 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('storyEditorStatus').textContent = '';
         storyEditorReady = false;
         renderManagedStoryEditor(null);
+        document.getElementById('storyEditorStatus').textContent = 'Loading the current story…';
+        siteDialog.showModal();
+        document.getElementById('siteName').focus();
+        let editorSite = site;
         try {
-            const content = await loadStoryContent(site);
+            if (site?.apiId && !site.detailsLoaded && typeof siteContent.loadSite === 'function') {
+                editorSite = await siteContent.loadSite(site.id) || site;
+                if (requestId !== storyEditorRequest) return;
+                document.getElementById('siteNaaNotes').value = editorSite.naaNotes || '';
+            }
+            const content = await loadStoryContent(editorSite);
             if (requestId !== storyEditorRequest) return;
-            renderManagedStoryEditor(content, site);
+            renderManagedStoryEditor(content, editorSite);
             storyEditorReady = true;
+            document.getElementById('storyEditorStatus').textContent = '';
         } catch (error) {
             if (requestId !== storyEditorRequest) return;
             document.getElementById('storyEditorStatus').textContent = 'Could not load the current story template, so this editor will leave the published story unchanged. Reopen the editor when connected.';
@@ -732,16 +762,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const trailStopIds = TRAIL_STOP_IDS[site?.id] || [];
         trailEditor.hidden = trailStopIds.length === 0;
         trailStopRows.replaceChildren();
-        document.getElementById('trailTitle').value = site?.trail?.title || '';
-        document.getElementById('trailIntroduction').value = site?.trail?.introduction || '';
-        document.getElementById('trailHighlights').value = (site?.trail?.highlights || []).join('\n');
+        document.getElementById('trailTitle').value = editorSite?.trail?.title || '';
+        document.getElementById('trailIntroduction').value = editorSite?.trail?.introduction || '';
+        document.getElementById('trailHighlights').value = (editorSite?.trail?.highlights || []).join('\n');
         trailStopIds.forEach((stopId, index) => {
-            const savedStop = site?.trail?.stops?.find(stop => stop.id === stopId) || site?.trail?.stops?.[index];
+            const savedStop = editorSite?.trail?.stops?.find(stop => stop.id === stopId) || editorSite?.trail?.stops?.[index];
             addTrailStopRow(stopId, savedStop);
         });
         document.getElementById('siteDialogTitle').textContent = site ? 'Edit heritage site' : 'Add heritage site';
-        siteDialog.showModal();
-        document.getElementById('siteName').focus();
     }
 
     function renderSites() {
@@ -855,6 +883,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     siteForm.addEventListener('submit', async event => {
         event.preventDefault();
+        setSiteSaveStatus('Preparing site changes…');
         const name = document.getElementById('siteName').value.trim();
         const existingId = document.getElementById('siteId').value;
         const id = existingId || name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -879,7 +908,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 })))
             } : null;
         } catch (error) {
-            siteStatus.textContent = error.message || 'Could not prepare the selected image files.';
+            setSiteSaveStatus(error.message || 'Could not prepare the selected image files.');
             return;
         }
         const site = {
@@ -907,42 +936,50 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         if (embeddedImageBytes(site) > MAX_EMBEDDED_MEDIA_BYTES) {
-            siteStatus.textContent = 'Images and videos for one site exceed the 2 MB limit. Remove media or choose smaller files.';
+            setSiteSaveStatus('Images and videos for one site exceed the 2 MB limit. Remove media or choose smaller files.');
             return;
         }
 
         if (!existingId && knownSiteIds.has(id)) {
-            siteStatus.textContent = 'A site with that name already exists.';
+            setSiteSaveStatus('A site with that name already exists.');
             return;
         }
         let savedSite;
+        setSiteSaveStatus('Saving changes to the shared catalog…');
         try {
             savedSite = await siteContent.saveRemoteSite(site);
         } catch (error) {
-            siteStatus.textContent = error.message || 'Could not save this site to the shared catalog.';
+            setSiteSaveStatus(error.message || 'Could not save this site to the shared catalog.');
             return;
         }
         if (!savedSite) {
-            siteStatus.textContent = 'Enter a valid site, image, and map coordinates before saving.';
+            setSiteSaveStatus('Enter a valid site, image, and map coordinates before saving.');
             return;
         }
         knownSiteIds.add(savedSite.id);
         siteDialog.close();
-        siteStatus.textContent = savedSite.localOnly
+        setSiteSaveStatus(savedSite.localOnly
             ? name + ' saved in this browser only. The shared catalog is unavailable.'
-            : name + ' saved to the shared catalog.';
+            : name + ' saved to the shared catalog.');
         renderSites();
-        loadAdminData();
     });
 
     renderSites();
+    if (siteContent.isLoading?.()) siteStatus.textContent = 'Loading the shared heritage catalog…';
     loadAdminData();
     siteContent.ready.then(sites => {
         knownSiteIds = new Set((siteContent.getAllSites?.() || sites).map(site => site.id));
-        if (!siteContent.isRemote()) {
+        if (siteContent.loadFailed?.()) {
             siteStatus.textContent = 'Shared catalog is unavailable. Site changes cannot be published right now.';
         }
         renderSites();
-        loadAdminData();
+    });
+    window.addEventListener('ananse:sitesupdated', () => {
+        knownSiteIds = new Set((siteContent.getAllSites?.() || []).map(site => site.id));
+        renderSites();
+        if (siteContent.isRemote()) siteStatus.textContent = '';
+    });
+    window.addEventListener('ananse:sitesloadfailed', () => {
+        siteStatus.textContent = 'Shared catalog is unavailable. Site changes cannot be published right now.';
     });
 });
