@@ -459,6 +459,18 @@
         const isGenericStory = page === "story.html";
         const siteId = storySiteIds[page] || ((page === "explore.html" || isGenericStory) ? querySite : "");
         recordView(siteId, page);
+        if (isGenericStory) {
+            const timelineToggle = document.getElementById("toggleAll");
+            if (timelineToggle) timelineToggle.addEventListener("click", function () {
+                const entries = Array.from(document.querySelectorAll(".s-timeline details"));
+                const shouldOpen = entries.some(function (entry) { return !entry.open; });
+                entries.forEach(function (entry) { entry.open = shouldOpen; });
+                const label = shouldOpen ? "Close all" : "Open all";
+                timelineToggle.textContent = window.ananseLanguage?.getStoryText
+                    ? window.ananseLanguage.getStoryText(label)
+                    : label;
+            });
+        }
         if (page === "index.html" && window.ananseSiteContent) {
             await window.ananseSiteContent.ready;
             function syncHomeSiteCards() {
