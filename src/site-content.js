@@ -9,7 +9,6 @@
     const CACHE_DB = "ananse-site-catalog-cache";
     const CACHE_STORE = "catalog";
     const DETAIL_STORE = "site-details";
-    const CACHE_FRESH_MS = 60 * 1000;
     const API_BASE = window.ananseAuth && window.ananseAuth.API_BASE_URL || "https://ananse-backend.vercel.app";
     const ID_BY_SLUG = {
         "cape-coast-castle": "cape-coast",
@@ -291,7 +290,7 @@
                     db.close();
                     const cached = request.result;
                     const sites = Array.isArray(cached) ? cached : cached && cached.sites;
-                    resolve(Array.isArray(sites) ? { sites: sites.map(function (site) { return siteSummary(site); }), savedAt: Number(cached.savedAt) || 0 } : null);
+                    resolve(Array.isArray(sites) ? { sites: sites.map(function (site) { return siteSummary(site); }) } : null);
                 };
                 request.onerror = function () { db.close(); resolve(null); };
             } catch (error) { db.close(); resolve(null); }
@@ -322,7 +321,7 @@
                 request.onsuccess = function () {
                     db.close();
                     const cached = request.result;
-                    resolve(cached && cached.site ? { site: cleanSite(cached.site), savedAt: Number(cached.savedAt) || 0 } : null);
+                    resolve(cached && cached.site ? { site: cleanSite(cached.site) } : null);
                 };
                 request.onerror = function () { db.close(); resolve(null); };
             } catch (error) { db.close(); resolve(null); }
@@ -335,7 +334,7 @@
         await new Promise(function (resolve) {
             try {
                 const transaction = db.transaction(DETAIL_STORE, "readwrite");
-                transaction.objectStore(DETAIL_STORE).put({ site: cleanSite(site), savedAt: Date.now() }, site.slug);
+                transaction.objectStore(DETAIL_STORE).put({ site: cleanSite(site) }, site.slug);
                 transaction.oncomplete = resolve;
                 transaction.onerror = resolve;
                 transaction.onabort = resolve;
@@ -401,14 +400,10 @@
         remoteSites = cachedSites && cachedSites.sites.length
             ? mergeLocalOnlySites(cachedSites.sites)
             : getLocalSites();
-        const hasLocalOnlySites = remoteSites.some(function (site) { return site.localOnly; });
-        const cacheIsFresh = cachedSites && Date.now() - cachedSites.savedAt < CACHE_FRESH_MS && !hasLocalOnlySites;
-        if (cacheIsFresh) {
-            remoteLoaded = true;
-            remoteReady = Promise.resolve(getSites());
-        } else {
-            remoteReady = refreshRemoteSites();
-        }
+        // Use IndexedDB for an immediate first paint, but always revalidate it
+        // against the shared catalog so admin edits on another device appear
+        // without waiting for a local cache expiry.
+        remoteReady = refreshRemoteSites();
         return getSites();
     }
 
@@ -442,7 +437,8 @@
             const cached = await readSiteDetailCache(summary.slug);
             if (cached && cached.site) {
                 const detail = mergeLoadedSite(cached.site, false);
-                if (Date.now() - cached.savedAt < CACHE_FRESH_MS) return detail;
+                // Return cached story data now, then refresh it so public pages
+                // pick up changes made in the admin dashboard elsewhere.
                 void fetchSiteDetails(summary).catch(function () {});
                 return detail;
             }
