@@ -412,6 +412,41 @@
             }
             stopsContainer.appendChild(card);
         });
+
+        const placementKeywords = {
+            "cape-coast": [[], [], ["the dungeons"], ["the door of no return"], []],
+            manhyia: [[], [], ["the asantehene"], ["the golden stool"], []],
+            osu: [[], [], ["the door of no return"], ["the rooms of state"], ["the presidential museum"]],
+            independence: [[], [], ["the independence arch"], ["the black star gate"], []],
+            "kwame-nkrumah": [[], [], ["the mausoleum"], ["the museum"], []]
+        }[site.id] || [[], [], [], [], []];
+        const main = document.querySelector(".s-main");
+        const mainSections = main ? Array.from(main.querySelectorAll(":scope > section")) : [];
+        function insertionPointFor(index) {
+            if (index === 0) return document.getElementById("story");
+            if (index === 1) return document.getElementById("timeline");
+            const keywords = placementKeywords[index];
+            if (keywords && keywords.length) {
+                const matches = Array.from(main.querySelectorAll("summary, h3, h4")).find(function (element) {
+                    const text = element.textContent.trim().toLowerCase();
+                    return keywords.some(function (keyword) { return text.includes(keyword); });
+                });
+                if (matches) return matches.closest("details") || matches;
+            }
+            if (index === 4) return main.querySelector("#visit, #remember, #remembering") || mainSections[mainSections.length - 1];
+            return document.getElementById("inside") || document.getElementById("traditions") || document.getElementById("monuments") || mainSections[2];
+        }
+        const cards = Array.from(stopsContainer.children);
+        cards.forEach(function (card, index) {
+            const target = insertionPointFor(index);
+            if (index === 0) card.id = "story-stops";
+            if (target && target.parentNode) target.parentNode.insertBefore(card, target.nextSibling);
+            else main.appendChild(card);
+        });
+        if (main && resetButton) {
+            main.insertBefore(resetButton, main.firstElementChild);
+            stopsSection.remove();
+        }
     }
 
     document.addEventListener("DOMContentLoaded", async function () {
