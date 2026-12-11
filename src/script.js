@@ -1094,6 +1094,33 @@ document.addEventListener("DOMContentLoaded", async function () {
     if (!cardGrid) return; // only run on explore.html
     if (window.ananseSiteContent) await window.ananseSiteContent.ready;
 
+    const siteDetailObserver = "IntersectionObserver" in window ? new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            const card = entry.target;
+            siteDetailObserver.unobserve(card);
+            card.dataset.detailRequested = "true";
+            if (window.ananseSiteContent && typeof window.ananseSiteContent.loadSite === "function") {
+                window.ananseSiteContent.loadSite(card.dataset.siteId).catch(function () {
+                    delete card.dataset.detailRequested;
+                });
+            }
+        });
+    }, { rootMargin: "240px" }) : null;
+
+    function watchSiteDetails() {
+        if (!window.ananseSiteContent || typeof window.ananseSiteContent.loadSite !== "function") return;
+        Array.from(cardGrid.querySelectorAll(".heritage-card[data-site-id]")).forEach(function (card) {
+            const site = window.ananseSiteContent.getSite(card.dataset.siteId);
+            if (!site || site.detailsLoaded || card.dataset.detailRequested) return;
+            if (siteDetailObserver) siteDetailObserver.observe(card);
+            else {
+                card.dataset.detailRequested = "true";
+                window.ananseSiteContent.loadSite(site.id).catch(function () { delete card.dataset.detailRequested; });
+            }
+        });
+    }
+
     function syncManagedSiteCards() {
         const api = window.ananseSiteContent;
         if (!api) return;
@@ -1193,6 +1220,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             card.append(media, body);
             cardGrid.appendChild(card);
         });
+        watchSiteDetails();
     }
 
     syncManagedSiteCards();

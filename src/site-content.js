@@ -197,7 +197,9 @@
             id: id,
             slug: record.slug,
             apiId: record.id,
-            detailsLoaded: Object.prototype.hasOwnProperty.call(record, "facts") || Object.prototype.hasOwnProperty.call(record, "history"),
+            // The public catalog may include empty facts/history placeholders.
+            // Treat those as summaries so pages can request the full record.
+            detailsLoaded: Boolean((Object.keys(facts).length > 0) || (Array.isArray(record.history) && record.history.length > 0)),
             name: record.name,
             location: content.location || (defaultSite && defaultSite.location) || record.region,
             region: regionCode(record.region),
