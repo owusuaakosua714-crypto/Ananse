@@ -433,7 +433,13 @@
         const mainSections = main ? Array.from(main.querySelectorAll(":scope > section")) : [];
         function insertionPointFor(index) {
             if (site.id === "cape-coast") {
-                if (index === 0) return main.querySelector("#story .s-prose p") || document.getElementById("story");
+                if (index === 0) {
+                    const openingParagraphs = Array.from(main.querySelectorAll("#story .s-prose p"));
+                    const castleTransition = openingParagraphs.find(function (paragraph) {
+                        return /1660s|expanded it into a large castle/i.test(paragraph.textContent);
+                    });
+                    return castleTransition || openingParagraphs[1] || openingParagraphs[0] || document.getElementById("story");
+                }
                 if (index === 1) return findStoryDetail("#timeline .s-timeline", ["slave trade", "1700s"]) || document.getElementById("timeline");
                 if (index === 2) return findStoryDetail("#inside .s-places", ["dungeon"]) || document.getElementById("inside");
                 if (index === 3) return findStoryDetail("#inside .s-places", ["door of no return"]) || document.getElementById("inside");
