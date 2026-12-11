@@ -193,6 +193,14 @@
         try { trail = JSON.parse(facts[TRAIL_FACT_KEY] || "null"); } catch (error) { trail = null; }
         let storyContent = null;
         try { storyContent = JSON.parse(facts[STORY_FACT_KEY] || "null"); } catch (error) { storyContent = null; }
+        const story = Array.isArray(record.history) ? record.history.join("\n\n") : "";
+        const hasStructuredStory = storyContent && (
+            (Array.isArray(storyContent.sections) && storyContent.sections.some(function (section) { return Boolean(String(section.body || "").trim()) || (Array.isArray(section.blocks) && section.blocks.length > 0); })) ||
+            (Array.isArray(storyContent.timeline) && storyContent.timeline.length > 0) ||
+            (Array.isArray(storyContent.places) && storyContent.places.length > 0) ||
+            (Array.isArray(storyContent.images) && storyContent.images.length > 0)
+        );
+        if (!hasStructuredStory && story) storyContent = null;
         return cleanSite({
             id: id,
             slug: record.slug,
@@ -216,7 +224,7 @@
             description: record.summary,
             coverImage: content.coverImage || (defaultSite && defaultSite.coverImage) || "",
             storyPage: defaultSite && defaultSite.storyPage || "story.html",
-            story: Array.isArray(record.history) ? record.history.join("\n\n") : "",
+            story: story,
             images: content.images || []
         });
     }

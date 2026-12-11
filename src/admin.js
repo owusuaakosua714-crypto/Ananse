@@ -47,6 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const siteRows = document.getElementById('adminSiteRows');
     const siteDialog = document.getElementById('siteDialog');
     const siteForm = document.getElementById('siteForm');
+    const siteSubmitButton = siteForm.querySelector('button[type="submit"]');
     const trailEditor = document.getElementById('trailEditor');
     const trailStopRows = document.getElementById('trailStopRows');
     const trailStopTemplate = document.getElementById('trailStopTemplate');
@@ -741,6 +742,7 @@ document.addEventListener('DOMContentLoaded', () => {
         storyEditorReady = false;
         renderManagedStoryEditor(null);
         document.getElementById('storyEditorStatus').textContent = 'Loading the current story…';
+        if (siteSubmitButton) siteSubmitButton.disabled = Boolean(site?.apiId);
         siteDialog.showModal();
         document.getElementById('siteName').focus();
         let editorSite = site;
@@ -754,6 +756,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (requestId !== storyEditorRequest) return;
             renderManagedStoryEditor(content, editorSite);
             storyEditorReady = true;
+            if (siteSubmitButton) siteSubmitButton.disabled = false;
             document.getElementById('storyEditorStatus').textContent = '';
         } catch (error) {
             if (requestId !== storyEditorRequest) return;
@@ -888,6 +891,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const existingId = document.getElementById('siteId').value;
         const id = existingId || name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
         const previousSite = siteContent.getSiteForAdmin(id);
+        if (previousSite?.apiId && !storyEditorReady) {
+            setSiteSaveStatus('Wait for the current story to finish loading before saving, so its content is preserved.');
+            return;
+        }
         let coverImage;
         let managedStoryContent;
         let trail;
